@@ -83,6 +83,8 @@ class Water extends Mesh {
 					'textureMatrix': { value: new Matrix4() },
 					'sunColor': { value: new Color( 0x7F7F7F ) },
 					'sunDirection': { value: new Vector3( 0.70707, 0.70707, 0 ) },
+					'uGlit': { value: 0 },
+					'uGlitSpread': { value: 0 },
 					'eye': { value: new Vector3() },
 					'waterColor': { value: new Color( 0x555555 ) },
 					'uT': { value: 0.0 },
@@ -154,6 +156,7 @@ class Water extends Mesh {
 				uniform sampler2D normalSampler;
 				uniform vec3 sunColor;
 				uniform vec3 sunDirection;
+				uniform float uGlit, uGlitSpread;
 				uniform vec3 eye;
 				uniform vec3 waterColor;
 				uniform float uT;
@@ -296,7 +299,9 @@ class Water extends Mesh {
 							+ w3 * cos( dot( worldPosition.xz, w3 ) * 2.3 - uT * 2.2 ) * 0.45;
 						swell *= ( 0.55 + 0.45 * noise.y ) * uRain * 0.6 * smoothstep( 0.0, 0.3, depth ) * ( 1.0 - smoothstep( 40.0, 170.0, length( eye - worldPosition.xyz ) ) );
 					}
-					vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5 * calm, 1.0, 1.5 * calm ) + vec3( 0.25 * sin( phs * 0.5 + worldPosition.x ), 0.0, cos( phs ) ) * 0.11 * ( 1.0 + 1.5 * uRain ) * shallow * smoothstep( 0.0, 0.06, depth ) - vec3( vWave.y, 0.0, vWave.z ) * 2.4 + vec3( rip.x, 0.0, rip.y ) * 2.4 );
+					// a lo lejos el rizado fino ya no se resuelve en píxeles y solo daría ruido: se va alisando con la distancia
+					float far = smoothstep( 20.0, 140.0, length( eye - worldPosition.xyz ) );
+					vec3 surfaceNormal = normalize( noise.xzy * vec3( 1.5 * calm * ( 1.0 - 0.6 * far ), 1.0, 1.5 * calm * ( 1.0 - 0.6 * far ) ) + vec3( 0.25 * sin( phs * 0.5 + worldPosition.x ), 0.0, cos( phs ) ) * 0.11 * ( 1.0 + 1.5 * uRain ) * shallow * smoothstep( 0.0, 0.06, depth ) - vec3( vWave.y, 0.0, vWave.z ) * 2.4 + vec3( rip.x, 0.0, rip.y ) * 2.4 );
 
 					vec3 diffuseLight = vec3(0.0);
 					vec3 specularLight = vec3(0.0);
@@ -307,7 +312,9 @@ class Water extends Mesh {
 
 					float distance = length(worldToEye);
 
-					vec2 distortion = surfaceNormal.xz * ( 0.001 + 1.0 / distance ) * distortionScale;
+					// los reflejos se ondulan sobre todo en vertical (se estiran en franjas, como los de las estacas en el agua real) y poco de lado;
+					// a media distancia la desviación se limita: si no, los reflejos de estacas y cañas se rompen en manchas negras sueltas
+					vec2 distortion = surfaceNormal.xz * vec2( 0.4, 1.0 ) * ( 0.0015 + 0.30 / max( distance, 3.0 ) ) * distortionScale;
 					vec3 reflectionSample = vec3( texture2D( mirrorSampler, mirrorCoord.xy / mirrorCoord.w + distortion ) );
 
 					float theta = max( dot( eyeDirection, surfaceNormal ), 0.0 );
@@ -327,7 +334,17 @@ class Water extends Mesh {
 					float lace = smoothstep( 0.0, 0.004, edge ) * ( 1.0 - smoothstep( 0.006, 0.022, edge ) ) * smoothstep( 0.40, 0.72, fn ) * ( 0.10 + 0.30 * uRain + 0.25 * uWave );
 					float surf = smoothstep( 0.010, 0.028, vWave.x ) * ( 1.0 - smoothstep( 0.04, 0.22, depth ) ) * smoothstep( 0.45, 0.75, fn ) * 0.22;
 					vec3 outgoingLight = mix( colS, albedo, deep ) + foamCol * ( crest + lace + surf + smoothstep( 0.030, 0.062, vWave.x ) * uRain * 0.08 );
-					float a = mix( aS, 1.0, deep ) * smoothstep( 0.0, 0.010, edge );
+					// destellos: cada facetita de las olas que pilla el sol de lleno es un punto de luz muy intenso; el paso de estrellas les pone los rayos
+					if ( uGlit > 0.001 && sunDirection.y > 0.0 ) {
+						vec3 gq = texture2D( normalSampler, worldPosition.xz * 0.9 + vec2( time * 0.031, - time * 0.023 ) ).rgb * 2.0 - 1.0;
+						vec3 gr = texture2D( normalSampler, worldPosition.xz * 2.3 - vec2( time * 0.027, time * 0.035 ) ).rgb * 2.0 - 1.0;
+						// con el sol de lado o a la espalda solo brillan las facetas muy inclinadas: más escasas, pero las hay en todo el lago
+						vec3 gn = normalize( surfaceNormal + vec3( gq.x + gr.x, 0.0, gq.y + gr.y ) * ( 0.32 + 1.1 * uGlitSpread ) );
+						float g = pow( max( dot( eyeDirection, reflect( - sunDirection, gn ) ), 0.0 ), 2600.0 ) * ( 1.0 + 1.5 * uGlitSpread );
+						outgoingLight += sunColor * g * 90.0 * uGlit * smoothstep( 0.05, 0.3, depth ) * ( 1.0 - smoothstep( 60.0, 260.0, distance ) );
+					}
+					float aa = fwidth( edge ) * 1.2;   // el borde de la lámina se suaviza lo que ocupe un píxel: sin escalones a media distancia
+					float a = mix( aS, 1.0, deep ) * smoothstep( - aa * 0.5, 0.010 + aa, edge );
 					gl_FragColor = vec4( outgoingLight, alpha * clamp( a + ( lace + surf ) * 0.8, 0.0, 1.0 ) );
 
 					#include <tonemapping_fragment>
