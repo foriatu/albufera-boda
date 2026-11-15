@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="ca">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>L'Albufera · escena 3D</title>
+<title>Marina y Xavi · Albufera</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='32' rx='29' ry='16' fill='none' stroke='%23222' stroke-width='4'/%3E%3Ccircle cx='24' cy='32' r='6' fill='%23222'/%3E%3Ccircle cx='40' cy='32' r='6' fill='%23222'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -52,9 +53,126 @@
   #veil { position: fixed; inset: 0; z-index: 10; background: #0d0f12; transition: opacity 1.8s ease; pointer-events: none; }
   #veil.off { opacity: 0; }
   #veilBar { position: absolute; left: 50%; bottom: 18%; width: 140px; height: 1px; margin-left: -70px; background: rgba(255,240,220,.65); transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
+  /* ================= WEB DE LA BODA =================
+     Sin cajas. Al pie, un índice fino siempre visible; la información crece hacia arriba desde él al pasar el ratón
+     (se recoge sola al apartarlo; con un clic queda fija). El fondo es un desenfoque progresivo que nace del pie y se
+     disuelve hacia arriba, sin bordes. Arriba queda l'Albufera entera. */
+  :root { --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; --serif: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif; --hand: 'Gochi Hand', cursive;
+    --pad: clamp(22px, 3.4vw, 56px); --line: rgba(255,255,255,.34); --soft: rgba(255,255,255,.66); --hand-ink: #cfdcff; }
+  #ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; font: 400 14.5px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  #ui button, #ui a { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; text-decoration: none; }
+  .caps { font-size: 11.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+
+  /* velos: uno mínimo y permanente arriba y abajo para que logo e índice se lean; y el desenfoque progresivo que sube con la información */
+  #ui::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 150px; background: linear-gradient(rgba(8,7,6,.30), transparent); }
+  #ui::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(transparent, rgba(8,7,6,.42)); }
+  #fog { position: absolute; left: 0; right: 0; bottom: 0; height: 74vh; opacity: 0; transition: opacity .8s ease;
+    background: linear-gradient(to top, rgba(8,7,6,.62) 0%, rgba(8,7,6,.40) 38%, rgba(8,7,6,.12) 72%, transparent 100%);
+    -webkit-backdrop-filter: blur(22px) saturate(120%); backdrop-filter: blur(22px) saturate(120%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%); mask-image: linear-gradient(to top, #000 0%, #000 42%, transparent 100%); }
+  body.open #fog { opacity: 1; }
+
+  /* arriba: solo el logo y el sonido */
+  #top { position: absolute; top: 0; left: 0; right: 0; display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; padding: 20px var(--pad); }
+  /* el logo, arriba a la derecha: muy grande mientras se contempla l'Albufera; al navegar por la información se recoge a su tamaño pequeño */
+  #brand img { height: min(29vh, 19vw); width: auto; display: block; filter: drop-shadow(0 3px 18px rgba(0,0,0,.32)); transition: height .9s cubic-bezier(.2,.7,.2,1); }
+  body.open #brand img { height: clamp(96px, 13.5vh, 132px); }
+  #sound { margin-top: 8px; text-shadow: 0 1px 10px rgba(0,0,0,.4); opacity: .9; } #sound:hover { opacity: 1; }
+
+  /* pie: el índice (siempre) y, encima, la información que se despliega */
+  #dock { position: absolute; left: var(--pad); right: var(--pad); bottom: 24px; pointer-events: auto; }
+  #panels { position: relative; height: 0; transition: height .7s cubic-bezier(.2,.7,.2,1); }
+  body.open #panels { height: min(46vh, 420px); }
+  .sec { position: absolute; left: 0; right: 0; bottom: 26px; display: grid; grid-template-columns: minmax(110px, 1.3fr) minmax(0, 6.2fr) minmax(230px, 3fr); column-gap: clamp(20px, 3vw, 56px); align-items: end;
+    opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .3s ease, transform .4s ease, visibility 0s .3s; }
+  body.open .sec.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease .15s, transform .8s cubic-bezier(.2,.7,.2,1) .15s; }
+  .sec .idx { align-self: start; color: var(--soft); padding-top: .9em; }
+  .disp { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 5.1vw, 86px); line-height: .98; letter-spacing: -.012em; text-wrap: balance; }
+  .disp em { font-style: italic; }
+  .disp .tbd, .tbd { font-style: italic; opacity: .5; }            /* lo que aún está por confirmar: en cursiva y atenuado */
+  .disp a { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .45s ease; }
+  .disp a:hover { background-size: 100% 1px; }
+  .det { align-self: end; padding-bottom: 6px; color: rgba(255,255,255,.9); }
+  .det p { margin: 0 0 10px; } .det .caps { color: var(--soft); display: block; margin-bottom: 8px; }
+  .det hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  .det a { border-bottom: 1px solid var(--line); padding-bottom: 1px; transition: border-color .3s; } .det a:hover { border-color: #fff; }
+  .num { font-family: var(--serif); font-size: clamp(52px, 5.4vw, 84px); line-height: .9; letter-spacing: -.02em; }
+  .hand { font-family: var(--hand); color: var(--hand-ink); text-transform: uppercase; font-size: 17px; line-height: 1.45; letter-spacing: .03em; }
+  .hand u { text-underline-offset: 4px; text-decoration-thickness: 1.2px; }
+  .hand .sign { display: inline-block; margin-top: 10px; padding: 2px 16px 0; border: 1.4px solid var(--hand-ink); border-radius: 50%; font-size: 15px; transform: rotate(-3deg); }
+  .flowers { display: flex; margin: 0 0 4px -6px; } .flowers svg { width: 30px; height: 41px; } .flowers svg:nth-child(2) { margin-top: 8px; }
+  .rows { list-style: none; margin: 0; padding: 0; font-family: var(--serif); font-size: clamp(26px, 2.9vw, 46px); line-height: 1.05; }
+  .rows li { display: grid; grid-template-columns: 3.2ch 1fr; column-gap: .5em; padding: .22em 0; border-top: 1px solid var(--line); } .rows li:last-child { border-bottom: 1px solid var(--line); }
+  .map { width: 100%; max-width: 300px; height: auto; display: block; }
+  .map text { font: 500 8.5px var(--sans); letter-spacing: .16em; fill: #fff; }
+
+  #nav { display: flex; align-items: baseline; gap: clamp(22px, 3.6vw, 60px); border-top: 1px solid var(--line); padding-top: 15px; font-size: 12.5px; }
+  #nav button { display: flex; align-items: baseline; gap: 9px; opacity: .9; transition: opacity .3s; text-shadow: 0 1px 10px rgba(0,0,0,.45); white-space: nowrap; }
+  #nav button i { font: italic 400 17px/1 var(--serif); letter-spacing: 0; text-transform: none; opacity: .75; }
+  #nav button:hover, #nav button.on { opacity: 1; }
+  #nav button.on span { border-bottom: 1px solid #fff; padding-bottom: 3px; }
+  body.open #nav button:not(.on):not(:hover) { opacity: .6; }
+  #nav #pin { margin-left: auto; opacity: 0; transition: opacity .3s; pointer-events: none !important; }
+  body.pinned #nav #pin { opacity: .8; pointer-events: auto !important; } body.pinned #nav #pin:hover { opacity: 1; }
+  #hint { position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%); color: #fff; text-shadow: 0 1px 12px rgba(0,0,0,.5); opacity: 0; transition: opacity .8s; white-space: nowrap; }
+  #hint.show { opacity: .92; } body.open #hint { opacity: 0; }
+  /* bienvenida: sin caja. Una frase bajo el disco, una línea que la explica y una cápsula de cristal para entrar */
+  #welcome { position: absolute; left: 50%; bottom: 6.5vh; width: min(880px, calc(100vw - 48px)); text-align: center; pointer-events: none;
+    opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity .7s ease, transform .9s cubic-bezier(.2,.7,.2,1), visibility 0s .7s; text-shadow: 0 1px 22px rgba(0,0,0,.45); }
+  body.welcome #welcome { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1); }
+  body.welcome #welcome button { pointer-events: auto; }
+  body.welcome #fog { opacity: .85; height: 44vh; }   /* solo al pie: el disco y el paisaje siguen nítidos */
+  #welcome .live { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.82); margin-bottom: 16px; }
+  #welcome .dot { width: 7px; height: 7px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 0 rgba(255,107,94,.6); animation: pulse 2.2s infinite; flex: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(255,107,94,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,94,0); } }
+  #welcome h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 4.7vw, 76px); line-height: .98; letter-spacing: -.014em; text-wrap: balance; }
+  #welcome p { margin: 16px auto 0; max-width: 520px; font-size: 16px; line-height: 1.5; color: rgba(255,255,255,.92); }
+  #welcome .go { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 28px; }
+  /* la cápsula: cristal «clear», transparente y sin desenfoque, con el canto doblando lo de detrás (filtro #liquid) y cogiendo la luz */
+  #ui #welGo { padding: 17px 40px 16px; border-radius: 999px; color: #fff; background: rgba(255,255,255,.06); font-size: 12.5px;
+    -webkit-backdrop-filter: blur(6px) saturate(150%); backdrop-filter: url(#liquid) saturate(150%) brightness(1.06);
+    box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1.5px 1px rgba(255,255,255,.8), inset 0 -1.5px 1px rgba(255,255,255,.3), inset 1.5px 0 1px rgba(255,255,255,.3), inset -1.5px 0 1px rgba(255,255,255,.3), inset 0 0 14px rgba(255,255,255,.14);
+    transition: transform .3s cubic-bezier(.2,.7,.2,1), background .3s; }
+  #ui #welGo:hover { transform: scale(1.045); background: rgba(255,255,255,.12); }
+  #welcome .alt { color: rgba(255,255,255,.8); border-bottom: 1px solid var(--line); padding-bottom: 2px; } #welcome .alt:hover { color: #fff; border-color: #fff; }
+  body.welcome #dock, body.welcome #hint { opacity: 0; pointer-events: none; } #dock { transition: opacity .8s; }
+  /* cursor: una lente ovalada de cristal «clear» con los dos patos dentro, que dobla lo que tiene debajo.
+     Solo con ratón; en pantallas táctiles no existe. El punto de clic es su centro. */
+  /* «modo disfrute»: con la información recogida, vuelven la línea del día y los tiempos de l'Albufera, en una sola franja fina
+     justo encima del índice: a la izquierda la hora (ahora, día rápido y la regla para arrastrar), a la derecha el tiempo.
+     En cuanto se despliega información o está la bienvenida, se retiran. */
+  #panel { left: var(--pad); right: auto; bottom: 76px; transform: none; width: min(560px, 44vw); padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    display: flex; align-items: flex-start; gap: 22px; color: #fff; font: 500 11.5px/1 var(--sans); opacity: .9; z-index: 6; transition: opacity .6s ease, transform .6s ease; text-shadow: 0 1px 10px rgba(0,0,0,.45); }
+  #tools { margin: 0; gap: 18px; color: #fff; flex: none; padding-top: 1px; }
+  #tools > :nth-child(n+3) { display: none; }                      /* sonido y pantalla completa ya están en otra parte */
+  #panel button, #weather button { border: 0; border-radius: 0; padding: 0 0 4px; background: none; color: #fff; letter-spacing: .16em; text-transform: uppercase; font: inherit; opacity: .7; border-bottom: 1px solid transparent; transition: opacity .3s, border-color .3s; }
+  #panel button:hover, #weather button:hover { opacity: 1; }
+  #panel button[aria-pressed=true], #weather button[aria-pressed=true] { background: none; color: #fff; opacity: 1; border-bottom-color: #fff; }
+  #ruler { flex: 1; height: 30px; border-top-color: var(--line); }
+  #ruler .hr { top: 12px; font-size: 10px; color: rgba(255,255,255,.6); }
+  #tlNow span { top: 8px; background: #fff; color: #171514; text-shadow: none; }
+  #weather { right: var(--pad); top: auto; bottom: 84px; transform: none; flex-direction: row; gap: 22px; padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+    color: #fff; font: 500 11.5px/1 var(--sans); opacity: .9; z-index: 6; transition: opacity .6s ease, transform .6s ease; text-shadow: 0 1px 10px rgba(0,0,0,.45); }
+  #wInfo { display: none !important; }
+  body.open #panel, body.open #weather, body.welcome #panel, body.welcome #weather, body:not(.ready) #panel, body:not(.ready) #weather { opacity: 0; pointer-events: none; transform: translateY(10px); }
+  #hint { bottom: 132px; }
+  @media (max-width: 900px) { #panel, #weather { display: none; } }
+  @media (hover: hover) and (pointer: fine) {
+    html.lens, html.lens * { cursor: none !important; }
+    #cur { position: fixed; left: 0; top: 0; z-index: 50; width: 64px; height: 24px; margin: -12px 0 0 -32px; border-radius: 50%; pointer-events: none; opacity: 0;
+      background: rgba(255,255,255,.05) url(assets/logo/patos-cursor.png) center / 100% 100% no-repeat;
+      -webkit-backdrop-filter: blur(3px) saturate(150%); backdrop-filter: url(#liquidCur) saturate(150%) brightness(1.05);
+      box-shadow: 0 6px 18px rgba(0,0,0,.28), inset 0 1.2px 1px rgba(255,255,255,.85), inset 0 -1.2px 1px rgba(255,255,255,.3), inset 0 0 8px rgba(255,255,255,.18);
+      transition: opacity .3s, width .3s cubic-bezier(.2,.7,.2,1), height .3s cubic-bezier(.2,.7,.2,1), margin .3s cubic-bezier(.2,.7,.2,1); will-change: transform; }
+    #cur.on { opacity: 1; }
+    #cur.hot { width: 82px; height: 31px; margin: -15.5px 0 0 -41px; }       /* sobre algo que se puede pulsar, crece */
+    #cur.down { width: 56px; height: 21px; margin: -10.5px 0 0 -28px; }       /* al pulsar, se encoge un instante */
+  }
+  @media (max-width: 900px) { .sec { grid-template-columns: 1fr; row-gap: 14px; } .sec .idx { padding: 0; } #nav { overflow-x: auto; } body.open #panels { height: 62vh; } }
 </style>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Gochi+Hand&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -63,6 +181,8 @@
 </script>
 </head>
 <body>
+<!-- WEB DE LA BODA: la escena de l'Albufera con la información para los invitados encima.
+     La escena sola, con sus controles de prueba, está en escena.html. -->
 <!-- Controles de prueba: en la versión final la hora es siempre la real de Valencia -->
 <div id="panel">
   <div id="tools">
@@ -79,6 +199,89 @@
   </div>
 </div>
 
+<!-- ================= WEB DE LA BODA ================= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="flower" viewBox="0 0 34 46"><g transform="translate(17 15)"><g fill="#e2685f" opacity=".95"><ellipse rx="5.2" ry="7.6" transform="rotate(0) translate(0 -7)"/><ellipse rx="5.2" ry="7.6" transform="rotate(72) translate(0 -7)"/><ellipse rx="5.2" ry="7.6" transform="rotate(144) translate(0 -7)"/><ellipse rx="5.2" ry="7.6" transform="rotate(216) translate(0 -7)"/><ellipse rx="5.2" ry="7.6" transform="rotate(288) translate(0 -7)"/></g><circle r="2.6" fill="#f3dfa8"/></g><path d="M17 22 C17 30 15 36 17 46" stroke="#b9be72" stroke-width="1.4" fill="none"/></symbol>
+  <symbol id="star" viewBox="-10 -10 20 20"><path d="M0-9 1.6-3.2 6.4-6.4 3.2-1.6 9 0 3.2 1.6 6.4 6.4 1.6 3.2 0 9-1.6 3.2-6.4 6.4-3.2 1.6-9 0-3.2-1.6-6.4-6.4-1.6-3.2Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <!-- vidrio líquido: el mapa de desplazamiento se pinta por script al tamaño exacto de la nota -->
+  <filter id="liquid" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="560" height="400">
+    <feImage id="liquidMap" x="0" y="0" width="560" height="400" result="map" preserveAspectRatio="none"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="liquidCur" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="92" height="35">
+    <feImage id="liquidCurMap" x="0" y="0" width="92" height="35" result="map" preserveAspectRatio="none"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs></svg>
+<div id="ui">
+  <div id="fog"></div>
+  <header id="top">
+    <button id="brand" aria-label="Xavi &amp; Marina"><img src="assets/logo/xavi-marina-blanco.png" alt="Xavi &amp; Marina"></button>
+    <button id="sound" class="caps">So · off</button>
+  </header>
+
+  <div id="dock">
+    <div id="panels">
+      <section class="sec" data-sec="inici">
+        <div class="idx caps">Marina i Xavi</div>
+        <h1 class="disp">Ens casem. <em>Divendres 25 de juny de 2027,</em> al Saler, València.</h1>
+        <div class="det"><div class="flowers"><svg><use href="#flower"/></svg><svg><use href="#flower"/></svg><svg><use href="#flower"/></svg></div>
+          <p class="hand">Ens fa <u>molta il·lusió</u> <u>compartir aquest dia</u> amb tu. Guarda't la data i vine a celebrar amb nosaltres.<br><span class="sign">Marina i Xavi ♡</span></p></div>
+      </section>
+      <section class="sec" data-sec="quan">
+        <div class="idx caps">01 — Quan</div>
+        <h2 class="disp">Divendres, 25 de juny de 2027. <span class="tbd">Hora per confirmar.</span></h2>
+        <div class="det"><span class="caps">Falten</span><div class="num"><span id="countDays">—</span> <span style="font-size:.42em;font-style:italic">dies</span></div><hr><p><a id="ics" download="marina-i-xavi.ics" href="#">Afegeix-ho al calendari ↗</a></p></div>
+      </section>
+      <section class="sec" data-sec="on">
+        <div class="idx caps">02 — On</div>
+        <h2 class="disp"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Esgl%C3%A9sia+de+Sant+Josep+del+Saler">Església de Sant Josep del Saler</a>, <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Port+del+Saler+Val%C3%A8ncia"><em>Port del Saler</em></a>, <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Nou+Rac%C3%B3+Albufera+Val%C3%A8ncia">Nou Racó</a>.</h2>
+        <div class="det">
+          <svg class="map" viewBox="0 0 300 190" role="img" aria-label="Mapa de l'Albufera amb l'església del Saler, el Port del Saler i el Nou Racó">
+            <path d="M10 26 C40 14 80 20 116 14 C150 10 176 18 190 30 C198 44 192 58 202 70 C208 92 198 112 192 130 C182 150 160 158 132 160 C96 164 56 162 34 150 C14 138 6 112 8 88 C8 64 2 44 10 26Z" fill="rgba(150,180,255,.22)" stroke="#cfdcff" stroke-width="1"/>
+            <g fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".8"><path d="M286 4 L236 186"/><path d="M264 2 L214 186"/><path d="M204 86 L240 96"/><path d="M194 140 L226 148"/></g>
+            <g style="color:#ffb35c"><use href="#star" x="180" y="122" width="20" height="20"/></g><text x="112" y="150">NOU RACÓ</text>
+            <g style="color:#ff8a80"><use href="#star" x="186" y="56" width="20" height="20"/></g><text x="96" y="58">PORT DEL SALER</text>
+            <g style="color:#ff8a80"><use href="#star" x="222" y="34" width="22" height="22"/></g><text x="216" y="24">ESGLÉSIA</text>
+          </svg>
+          <p style="margin-top:8px" class="caps">Cada lloc obri el mapa ↗</p>
+        </div>
+      </section>
+      <section class="sec" data-sec="programa">
+        <div class="idx caps">03 — Programa</div>
+        <ul class="rows"><li><span class="tbd">—</span><span>Cerimònia a l'església del Saler</span></li><li><span class="tbd">—</span><span class="tbd">Port del Saler</span></li><li><span class="tbd">—</span><span>Celebració al Nou Racó</span></li></ul>
+        <div class="det"><span class="caps">El dia</span><p>Les hores arribaran prompte. El que veus en cursiva encara està per confirmar.</p></div>
+      </section>
+      <section class="sec" data-sec="taula">
+        <div class="idx caps">04 — Taula</div>
+        <h2 class="disp">Gluten, lactosa, <em>fruits secs,</em> marisc, vegetarià, <em>vegà…</em></h2>
+        <div class="det"><span class="caps">Al·lèrgies i intoleràncies</span><p>Volem que tothom menge tranquil. Digues-nos-ho en <a href="#" data-go="confirma">confirmar l'assistència</a>.</p><hr><span class="caps">Menú</span><p class="tbd">Per confirmar.</p></div>
+      </section>
+      <section class="sec" data-sec="arribar">
+        <div class="idx caps">05 — Com arribar</div>
+        <h2 class="disp">El Saler, a la vora de l'Albufera. <span class="tbd">Transport i allotjament per confirmar.</span></h2>
+        <div class="det"><span class="caps">Ruta</span><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Esgl%C3%A9sia+de+Sant+Josep+del+Saler">Fins a l'església del Saler ↗</a></p></div>
+      </section>
+      <section class="sec" data-sec="confirma">
+        <div class="idx caps">06 — Confirma</div>
+        <h2 class="disp">Vindràs? <span class="tbd">El formulari arribarà prompte.</span></h2>
+        <div class="det"><span class="caps">Assistència</span><p>Ací podràs dir-nos si vens, amb qui, i si tens alguna al·lèrgia.</p><p class="hand" style="font-size:16px">Tenim moltes ganes de veure't!</p></div>
+      </section>
+    </div>
+    <nav id="nav" class="caps" aria-label="Informació de la boda">
+      <button data-sec="quan"><i>01</i><span>Quan</span></button><button data-sec="on"><i>02</i><span>On</span></button><button data-sec="programa"><i>03</i><span>Programa</span></button><button data-sec="taula"><i>04</i><span>Taula</span></button><button data-sec="arribar"><i>05</i><span>Com arribar</span></button><button data-sec="confirma"><i>06</i><span>Confirma</span></button>
+      <button id="pin"><span>Tanca ✕</span></button>
+    </nav>
+  </div>
+  <div id="welcome" role="dialog" aria-labelledby="welTitle">
+    <div class="live caps"><span class="dot"></span><span id="welLive">En directe · el Saler</span></div>
+    <h2 id="welTitle">Açò no és una foto.<br><em>És l'Albufera, ara mateix.</em></h2>
+    <p>El racó on ens casarem, amb l'hora i l'oratge d'allí. Guaita-hi sempre que vulgues.</p>
+    <div class="go"><button class="caps" id="welGo">Entra</button><button class="alt caps" id="welSound">Entra amb so</button></div>
+  </div>
+  <div id="cur" aria-hidden="true"></div>
+  <div id="hint" class="caps">← ↑ ↓ → per a caminar · arrossega per a mirar</div>
+</div>
 <div id="veil" aria-hidden="true"><div id="veilBar"></div></div>
 <div id="weather" role="group" aria-label="Tiempo">
   <button id="wReal" aria-pressed="true" title="El tiempo que hace ahora mismo en la Albufera">Tiempo real</button>
@@ -1559,7 +1762,7 @@ const rainMat = new THREE.ShaderMaterial({
 
 // ---------- logo de cristal, levitando y girando sobre el agua ----------
 const plaque = new THREE.Group();
-plaque.position.set(0, 2.0, -10);
+plaque.position.set(0, 2.0, -5.2);   // en la web de la boda el disco está más cerca de la orilla, para que los patos se vean bien al entrar
 scene.add(plaque);
 // Reflejos del cristal: un cubo pequeño con solo el cielo y un plano de agua, que se renueva cada poco
 const envScene = new THREE.Scene(), envWaterMat = new THREE.MeshBasicMaterial(), envPanelMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), envPanels = new THREE.Group();
@@ -1630,7 +1833,7 @@ async function buildLogo() {
   for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
     const i = (y * W2 + x) * 4, gx = (H(x + 1, y) - H(x - 1, y)) * 6, gy = (H(x, y + 1) - H(x, y - 1)) * 6, il = 1 / Math.hypot(gx, gy, 1);
     nd.data[i] = (gx * il * 0.5 + 0.5) * 255; nd.data[i + 1] = (gy * il * 0.5 + 0.5) * 255; nd.data[i + 2] = (il * 0.5 + 0.5) * 255; nd.data[i + 3] = 255;   // tallado hacia dentro
-    const d = dd[i] / 255, core = Math.min(1, Math.max(0, (d - 0.5) / 0.45)), shade = 1 - 0.42 * core * core - 0.10 * Math.min(1, Math.hypot(gx, gy));
+    const d = dd[i] / 255, shade = 1 - 0.80 * Math.min(1, d * 1.25) - 0.08 * Math.min(1, Math.hypot(gx, gy));   // en la web: los patos, en tinta oscura, para que se lean contra el cielo
     cd.data[i] = cd.data[i + 1] = 255 * shade; cd.data[i + 2] = 255 * Math.min(1, shade * 1.03); cd.data[i + 3] = 255;
   }
   nx2.putImageData(nd, 0, 0); cx2.putImageData(cd, 0, 0);
@@ -1638,7 +1841,7 @@ async function buildLogo() {
   const glass = extra => new THREE.MeshPhysicalMaterial({
     color: 0xffffff, metalness: 0, roughness: 1, transmission: 1, thickness: 0.3, ior: 1.52, dispersion: 7,
     iridescence: 0.3, iridescenceIOR: 1.3, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.015, envMap: envRT.texture, envMapIntensity: 3.0,
-    attenuationColor: new THREE.Color(0.80, 0.88, 0.95), attenuationDistance: 0.6, sheen: 0.4, sheenColor: new THREE.Color(1, 1, 1), sheenRoughness: 0.5, ...extra,
+    attenuationColor: new THREE.Color(0.52, 0.62, 0.74), attenuationDistance: 0.30, sheen: 0.4, sheenColor: new THREE.Color(1, 1, 1), sheenRoughness: 0.5, ...extra,
   });
   const faceMat = () => glass({ roughnessMap: frost, transmissionMap: frost, map: shadeMap, normalMap: carveN, normalScale: new THREE.Vector2(1.4, 1.4) });
   plaque.add(new THREE.Mesh(face(true), faceMat()), new THREE.Mesh(face(false), faceMat()));
@@ -1648,7 +1851,7 @@ buildLogo().catch(e => console.error(e));
 renderer.transmissionResolutionScale = 0.5;   // lo que se ve a través del cristal se dibuja a media resolución: va borroso por la refracción y cuesta la mitad
 function updatePlaque(t) {
   // gira sin parar sobre sí mismo, con un leve cabeceo, y sube y baja
-  plaque.rotation.set(0.06 * Math.sin(t * 0.37), t * 0.42, 0.03 * Math.sin(t * 0.5));
+  plaque.rotation.set(0.06 * Math.sin(t * 0.37), (t - 6.5) * 0.42, 0.03 * Math.sin(t * 0.5));   // de frente hacia los 6,5 s, cuando ya se ha entrado
   plaque.position.y = 2.0 + 0.035 * Math.sin(t * 0.6);
   if (t > envNext) {
     envNext = t + 0.6;
@@ -1794,7 +1997,7 @@ loadBirds().catch(e => console.error(e));
 
 // ---------- paseo con el teclado: ↑ ↓ avanzar y retroceder, ← → girar la mirada ----------
 // Se empieza unos pasos atrás, con la orilla entera a la vista; con las flechas se baja hasta el agua
-const walk = { x: 0, z: 3.5, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, v: 0, w: 0, bob: 0, eyeH: EYE.y - groundY(EYE.x, EYE.z) };
+const walk = { x: 0, z: 3.5, yaw: 0, pitch: 0.110, yawT: 0, pitchT: 0.110,   /* en la web de la boda se entra con el disco de cristal en el tercio de arriba y el horizonte hacia la mitad */ v: 0, w: 0, bob: 0, eyeH: EYE.y - groundY(EYE.x, EYE.z) };
 const keys = {};
 const keyMap = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 addEventListener('keydown', e => { const k = keyMap[e.code]; if (!k || document.activeElement === slider) return; keys[k] = true; e.preventDefault(); });
@@ -2133,6 +2336,104 @@ function frame() {
 }
 requestAnimationFrame(frame);
 window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent, ripple, timer, boatKit, trailFish, water, birdLife, walk, keys, launchFish, startTrail, sound, strike, jet, duckLife, murmur };
+</script>
+<script>
+// ================= WEB DE LA BODA: índice al pie que despliega la información hacia arriba =================
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const secs = $$('.sec'), tabs = $$('#nav button[data-sec]'), B = document.body;
+  let tOpen = 0, tClose = 0, hinted = false;
+  function open(name, pin) {
+    clearTimeout(tClose);
+    secs.forEach(s => s.classList.toggle('on', s.dataset.sec === name));
+    tabs.forEach(b => b.classList.toggle('on', b.dataset.sec === name));
+    B.classList.add('open'); if (pin !== undefined) B.classList.toggle('pinned', pin);
+  }
+  function close() {
+    clearTimeout(tOpen); if (!B.classList.contains('open')) return;
+    B.classList.remove('open', 'pinned'); tabs.forEach(b => b.classList.remove('on'));
+    B.classList.add('ready');
+    if (!hinted) { hinted = true; $('#hint').classList.add('show'); setTimeout(() => $('#hint').classList.remove('show'), 8000); }
+  }
+  // pasar el ratón por una palabra la despliega; apartarlo del pie la recoge; un clic la deja fija
+  tabs.forEach(b => {
+    b.addEventListener('mouseenter', () => { clearTimeout(tOpen); tOpen = setTimeout(() => open(b.dataset.sec), B.classList.contains('open') ? 70 : 160); });
+    b.addEventListener('mouseleave', () => clearTimeout(tOpen));
+    b.addEventListener('click', () => { const same = b.classList.contains('on') && B.classList.contains('pinned'); if (same) close(); else open(b.dataset.sec, true); b.blur(); });
+  });
+  $('#dock').addEventListener('mouseenter', () => clearTimeout(tClose));
+  $('#dock').addEventListener('mouseleave', () => { if (!B.classList.contains('pinned')) tClose = setTimeout(close, 420); });
+  $('#pin').addEventListener('click', close);
+  $('#brand').addEventListener('click', () => { open('inici', true); $('#brand').blur(); });
+  $$('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.go, true); }));
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  // tocar el paisaje lleva a él
+  document.addEventListener('pointerdown', e => { if (B.classList.contains('open') && e.target.tagName === 'CANVAS') close(); }, true);
+  // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
+  // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
+  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) B.classList.add('welcome'); }, 1800); } }, 200);
+  function enter(withSound) {
+    if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
+    if (withSound && $('#btnSound').getAttribute('aria-pressed') !== 'true') $('#sound').click();
+    setTimeout(() => { if (!B.classList.contains('open')) open('inici', true); }, 900);
+  }
+  // Vidrio líquido: para cada punto de la nota se calcula cuánto debe «doblar» la imagen de detrás. En el centro, nada (se ve
+  // limpio); en una franja junto al canto, cada vez más, mirando hacia dentro, como hace el borde grueso de un cristal.
+  function liquidMap() {
+    const el = $('#welGo'), W = Math.round(el.offsetWidth), H = Math.round(el.offsetHeight); if (!W || !H) return;
+    const R = Math.min(W, H) / 2, BEZ = Math.min(22, H * 0.42);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data;
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+      const cx = px + 0.5 - W / 2, cy = py + 0.5 - H / 2, qx = Math.abs(cx) - (W / 2 - R), qy = Math.abs(cy) - (H / 2 - R);
+      let nx, ny, dist;
+      if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; nx = qx / l * Math.sign(cx); ny = qy / l * Math.sign(cy); dist = R - l; }
+      else if (qx > qy) { nx = Math.sign(cx); ny = 0; dist = -qx; } else { nx = 0; ny = Math.sign(cy); dist = -qy; }
+      const k = Math.max(0, 1 - Math.max(dist, 0) / BEZ), m = k * k * k * 0.5, i = (py * W + px) * 4;   // 0 en el centro, 0,5 en el mismo canto
+      d[i] = 128 - nx * m * 255; d[i + 1] = 128 - ny * m * 255; d[i + 2] = 128; d[i + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    const f = $('#liquid'), fi = $('#liquidMap');
+    for (const n of [f, fi]) { n.setAttribute('width', W); n.setAttribute('height', H); }
+    fi.setAttribute('href', c.toDataURL());
+  }
+  liquidMap(); addEventListener('resize', liquidMap); if (document.fonts && document.fonts.ready) document.fonts.ready.then(liquidMap);
+  // ---- cursor de cristal: sigue al ratón con un punto de inercia; su lente es una elipse que dobla más cuanto más cerca del canto ----
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const cur = $('#cur'); document.documentElement.classList.add('lens');
+    const lensMap = () => {
+      const W = cur.offsetWidth, H = cur.offsetHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, a = W / 2, b = H / 2;
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+        const ex = (px + 0.5 - a) / a, ey = (py + 0.5 - b) / b, r = Math.hypot(ex, ey), i = (py * W + px) * 4;
+        let nx = ex / a, ny = ey / b; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+        const k = Math.min(1, Math.max(0, (r - 0.35) / 0.65)), m = r > 1 ? 0 : k * k * 0.5;
+        d[i] = 128 - nx * m * 255; d[i + 1] = 128 - ny * m * 255; d[i + 2] = 128; d[i + 3] = 255;
+      }
+      x.putImageData(im, 0, 0);
+      for (const n of [$('#liquidCur'), $('#liquidCurMap')]) { n.setAttribute('width', W); n.setAttribute('height', H); }
+      $('#liquidCurMap').setAttribute('href', c.toDataURL());
+    };
+    lensMap(); cur.addEventListener('transitionend', lensMap);
+    let mx = innerWidth / 2, my = innerHeight / 2, cxp = mx, cyp = my;
+    addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX; my = e.clientY; cur.classList.add('on');
+      cur.classList.toggle('hot', !!e.target.closest('button, a, input, [tabindex]')); }, { passive: true });
+    addEventListener('pointerdown', () => cur.classList.add('down'), true); addEventListener('pointerup', () => cur.classList.remove('down'), true);
+    document.addEventListener('mouseleave', () => cur.classList.remove('on'));
+    (function follow() { cxp += (mx - cxp) * 0.35; cyp += (my - cyp) * 0.35; cur.style.transform = `translate3d(${cxp}px, ${cyp}px, 0)`; requestAnimationFrame(follow); })();
+  }
+  $('#welSound').addEventListener('click', () => enter(true)); $('#welGo').addEventListener('click', () => enter(false));
+  addEventListener('keydown', e => { if (B.classList.contains('welcome') && (e.key === 'Enter' || e.key === 'Escape')) enter(false); });
+  // la línea «en directe»: la hora y el tiempo reales, leídos de la propia escena y dichos en valenciano
+  const CA = [['pocas nubes', 'pocs núvols'], ['despejado', 'cel serè'], ['cubierto', 'cel cobert'], ['nubes', 'núvols'], ['lluvia', 'pluja'], ['tormenta', 'tempesta'], ['viento', 'vent']];
+  setInterval(() => { let w = ($('#wInfo').textContent || '').trim(); if (!w || /Consultando|Sin datos/.test(w)) w = ''; w = w.replace(/\s*·\s*viento.*$/, ''); for (const [a, b] of CA) w = w.replace(a, b);
+    $('#welLive').textContent = 'En directe · el Saler · ' + $('#clock').textContent + (w ? ' · ' + w : ''); }, 1000);
+  $('#sound').addEventListener('click', () => { $('#btnSound').click(); setTimeout(() => { $('#sound').textContent = $('#btnSound').getAttribute('aria-pressed') === 'true' ? 'So · on' : 'So · off'; }, 500); $('#sound').blur(); });
+  // modo disfrute: los controles de la escena, dichos en valenciano
+  for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid'], ['wReal', 'Temps real'], ['wClear', 'Serè'], ['wSun', 'Núvols'], ['wRain', 'Pluja'], ['wStorm', 'Tempesta']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }
+  const tick = () => { $('#countDays').textContent = Math.max(0, Math.ceil((new Date('2027-06-25T00:00:00+02:00') - Date.now()) / 864e5)); };
+  tick(); setInterval(tick, 60000);
+  $('#ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Marina i Xavi//Boda//CA', 'BEGIN:VEVENT', 'UID:boda-marina-xavi-20270625', 'DTSTAMP:20261115T000000Z', 'DTSTART;VALUE=DATE:20270625', 'DTEND;VALUE=DATE:20270626', 'SUMMARY:Boda de Marina i Xavi', 'LOCATION:El Saler\\, València', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
+})();
 </script>
 </body>
 </html>

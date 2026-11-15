@@ -10,7 +10,7 @@ Necesita un servidor HTTP (no funciona abriendo el archivo directamente):
 python3 -m http.server 8765
 ```
 
-y abrir http://localhost:8765
+y abrir http://localhost:8765 (la web de la boda) o http://localhost:8765/escena.html (la escena sola, con sus controles de prueba)
 
 ## Controles
 
