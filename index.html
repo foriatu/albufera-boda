@@ -461,7 +461,7 @@ import { createSound } from './sound.js?v=6';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=7';
-import { createAlbuferenc } from './albuferenc.js?v=2';
+import { createAlbuferenc } from './albuferenc.js?v=3';
 
 // ---------- carga ----------
 // Todo lo que se descarga (texturas, modelos) pasa por el gestor por defecto de three.js: con él se mueve la barra
@@ -1289,10 +1289,10 @@ boatKit.sitA = -1.45; boatKit.sitB = 1.5;
   boatKit.wakeMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(wc), transparent: true, opacity: 0.5, depthWrite: false });
   const wakeGeo = new THREE.PlaneGeometry(7, 26); wakeGeo.rotateX(-Math.PI / 2);
   const lantern = (g, x, y, z) => { const l = new THREE.Mesh(lanternGeo, boatKit.lanternMat); l.position.set(x, y, z); g.add(l); };
-  const crew = (o, g, x, y, z, seated, hat, ry = 0) => { const p = makePerson(seated, hat); p.g.position.set(x, y, z); p.g.rotation.y = ry; g.add(p.g); o.people.push(p); return p; };
+  const crew = () => ({});   // sin gente a bordo: las barcas navegan vacías
 
   // barca de paseo de l'Albufera (ver albuferenc.js)
-  const albu = createAlbuferenc({ crew, wakeMat: boatKit.wakeMat, mobile: MOBILE, rnd });
+  const albu = createAlbuferenc({ wakeMat: boatKit.wakeMat, mobile: MOBILE });
   boatKit.make = type => {
     const g = new THREE.Group(), o = { g, type, ph: rnd(0, 6.28), people: [] };
     if (type === 'albuferenc') return albu.make(o);
@@ -1338,18 +1338,7 @@ boatKit.sitA = -1.45; boatKit.sitB = 1.5;
     perches.push({ pos: new THREE.Vector3(b.g.position.x, 0.30, b.g.position.z) });
   }
 }
-(async () => {
-  const g = await loadGLTF('assets/people/Soldier.glb');
-  personSrc = { scene: g.scene, idle: g.animations.find(a => a.name === 'Idle') };
-  boatKit.ready = true;
-  // barcas fondeadas con gente pescando, fuera de los carriles de paso
-  for (const [x, z, ry] of []) {
-    const o = boatKit.make('percha');
-    o.pole.rotation.set(1.25, 0, 0.1); o.pole.position.set(0.45, 0.55, -0.6);
-    o.g.position.set(x, 0, z); scene.add(o.g);
-    moored.push({ g: o.g, ry, ph: rnd(0, 6), people: o.people });
-  }
-})().catch(e => console.error(e));
+boatKit.ready = true;
 // Tráfico: carriles a distintas distancias; como mucho una barca por carril
 const lanes = [   // las barcas de paseo, más cerca; los veleros, siempre lejos de la orilla
   { z: -85, types: ['albuferenc'] }, { z: -135, types: ['albuferenc'] },
