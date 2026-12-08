@@ -2470,11 +2470,11 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
   const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) B.classList.add('welcome'); }, 1800); } }, 200);
-  function enter(withSound) {
+  function enter(withSound, sec = 'inici') {
     window.__gyroStart?.();   // el permiso del giroscopio en iPhone tiene que pedirse justo aquí, dentro del toque
     if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
     if (withSound && $('#btnSound').getAttribute('aria-pressed') !== 'true') $('#sound').click();
-    setTimeout(() => { if (!B.classList.contains('open')) open('inici', true); }, 900);
+    setTimeout(() => { if (!B.classList.contains('open')) open(sec, true); }, 900);
   }
   // Vidrio líquido: para cada punto de la nota se calcula cuánto debe «doblar» la imagen de detrás. En el centro, nada (se ve
   // limpio); en una franja junto al canto, cada vez más, mirando hacia dentro, como hace el borde grueso de un cristal.
@@ -2499,6 +2499,12 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // ---- cursor de cristal: es un cursor nativo (ver el CSS de html.lens); aquí solo se activa con ratón ----
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) document.documentElement.classList.add('lens');
   $('#welSound').addEventListener('click', () => enter(true)); $('#welGo').addEventListener('click', () => enter(false));
+  // en la bienvenida no hace falta buscar «Entra»: un clic en cualquier sitio entra igual (arrastrar para mirar no cuenta)
+  { let d0 = null;
+    addEventListener('pointerdown', e => { d0 = { x: e.clientX, y: e.clientY }; }, true);
+    addEventListener('pointerup', e => { const d = d0; d0 = null;
+      if (!d || !B.classList.contains('welcome') || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.target.closest('button, a, input')) return;
+      enter(false, 'quan'); }, true); }
   addEventListener('keydown', e => { if (B.classList.contains('welcome') && (e.key === 'Enter' || e.key === 'Escape')) enter(false); });
   // la línea «en directe»: la hora y el tiempo reales, leídos de la propia escena y dichos en valenciano
   const CA = [['pocas nubes', 'pocs núvols'], ['despejado', 'cel serè'], ['cubierto', 'cel cobert'], ['nubes', 'núvols'], ['lluvia', 'pluja'], ['tormenta', 'tempesta'], ['viento', 'vent']];
