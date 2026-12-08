@@ -461,6 +461,7 @@ import { createSound } from './sound.js?v=6';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=7';
+import { createAlbuferenc } from './albuferenc.js?v=2';
 
 // ---------- carga ----------
 // Todo lo que se descarga (texturas, modelos) pasa por el gestor por defecto de three.js: con él se mueve la barra
@@ -1290,8 +1291,11 @@ boatKit.sitA = -1.45; boatKit.sitB = 1.5;
   const lantern = (g, x, y, z) => { const l = new THREE.Mesh(lanternGeo, boatKit.lanternMat); l.position.set(x, y, z); g.add(l); };
   const crew = (o, g, x, y, z, seated, hat, ry = 0) => { const p = makePerson(seated, hat); p.g.position.set(x, y, z); p.g.rotation.y = ry; g.add(p.g); o.people.push(p); return p; };
 
+  // barca de paseo de l'Albufera (ver albuferenc.js)
+  const albu = createAlbuferenc({ crew, wakeMat: boatKit.wakeMat, mobile: MOBILE, rnd });
   boatKit.make = type => {
     const g = new THREE.Group(), o = { g, type, ph: rnd(0, 6.28), people: [] };
+    if (type === 'albuferenc') return albu.make(o);
     const h = makeHull(); g.add(h);
     if (type === 'percha') {          // barquet llevado con percha
       o.poler = crew(o, g, 0, 0.05, -2.1, false, true); o.poler.range = 0.4;
@@ -1347,19 +1351,20 @@ boatKit.sitA = -1.45; boatKit.sitB = 1.5;
   }
 })().catch(e => console.error(e));
 // Tráfico: carriles a distintas distancias; como mucho una barca por carril
-const lanes = [   // solo veleros, y siempre lejos de la orilla
+const lanes = [   // las barcas de paseo, más cerca; los veleros, siempre lejos de la orilla
+  { z: -85, types: ['albuferenc'] }, { z: -135, types: ['albuferenc'] },
   { z: -205, types: ['vela'] }, { z: -300, types: ['vela'] }, { z: -400, types: ['vela'] }, { z: -540, types: ['vela'] },
 ];
 function spawnBoat(dayAmt, progress = 0) {
   const free = lanes.filter(l => !traffic.some(b => b.lane === l));
-  if (!free.length || traffic.length >= 3 || rain > 0.3) return;   // como mucho tres navegando a la vez, y ninguna con lluvia   // como mucho tres navegando a la vez
+  if (!free.length || traffic.length >= 4 || rain > 0.3) return;   // como mucho tres navegando a la vez, y ninguna con lluvia   // como mucho tres navegando a la vez
   // el carril libre más cercano tiene prioridad: siempre debe pasar algo a la vista
   const lane = Math.random() < 0.45 ? free[0] : pickOf(free);
   let type = lane.types[Math.floor(Math.random() * lane.types.length)];
   if (dayAmt < 0.12) return;   // de noche no sale ninguno
   const o = boatKit.make(type);
   o.lane = lane; o.dir = Math.random() < 0.5 ? 1 : -1; o.z0 = lane.z + rnd(-4, 4);
-  o.limit = Math.abs(lane.z) * 0.72 + (type === 'paseo' ? 45 : 22);
+  o.limit = Math.abs(lane.z) * 0.72 + (type === 'paseo' || type === 'albuferenc' ? 45 : 22);
   o.x = -o.dir * o.limit * (1 - 2 * progress);
   scene.add(o.g); traffic.push(o);
 }
