@@ -1,3 +1,5 @@
 .DS_Store
 # borradores de diseño anteriores: se guardan en local, no se publican
 web-*.html
+# fuentes de prueba (Swear Display es la demo: solo para probar, no se publica)
+assets/fonts-prueba/
