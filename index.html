@@ -2160,8 +2160,9 @@ function updateWalk(t, dt) {
   else walk.v = 0;
   walk.bob += Math.abs(walk.v) * dt * 4.2;
   const y = groundY(walk.x, walk.z) + walk.eyeH + 0.012 * Math.sin(walk.bob * 2) * Math.min(1, Math.abs(walk.v));
-  camera.position.set(walk.x + 0.012 * Math.sin(t * 0.21), y + 0.006 * Math.sin(t * 0.33 + 1), walk.z);
-  const a = walk.yaw + 0.003 * Math.sin(t * 0.07);
+  const sway = MOBILE ? 0 : 1;   // en el móvil la imagen queda fija: sin el leve balanceo de la mirada; solo se mueve con el dedo
+  camera.position.set(walk.x + sway * 0.012 * Math.sin(t * 0.21), y + sway * 0.006 * Math.sin(t * 0.33 + 1), walk.z);
+  const a = walk.yaw + sway * 0.003 * Math.sin(t * 0.07);
   camera.lookAt(camera.position.x + Math.sin(a) * 24, camera.position.y + 24 * Math.tan(-0.104 + walk.pitch), camera.position.z - Math.cos(a) * 24);
 }
 
