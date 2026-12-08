@@ -122,22 +122,18 @@
   body.welcome #welcome { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity 1s ease, transform 1.2s cubic-bezier(.2,.7,.2,1); }
   body.welcome #welcome button { pointer-events: auto; }
   body.welcome #fog { opacity: .85; height: 44vh; }   /* solo al pie: el disco y el paisaje siguen nítidos */
-  #welcome .live { display: inline-flex; align-items: center; gap: 10px; color: rgba(255,255,255,.82); margin-bottom: 16px; }
-  #welcome .dot { width: 7px; height: 7px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 0 rgba(255,107,94,.6); animation: pulse 2.2s infinite; flex: none; }
-  @keyframes pulse { 70% { box-shadow: 0 0 0 9px rgba(255,107,94,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,94,0); } }
+  /* bienvenida reducida: una línea mínima con la hora y la temperatura, el titular y dos enlaces de texto */
+  #welcome .live { display: inline-flex; align-items: center; gap: 9px; color: rgba(255,255,255,.6); margin-bottom: 18px; font-size: 10.5px; }
+  #welcome .dot { width: 5px; height: 5px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 0 rgba(255,107,94,.6); animation: pulse 2.6s infinite; flex: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(255,107,94,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,94,0); } }
   #welcome h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 4.7vw, 76px); line-height: .98; letter-spacing: -.014em; text-wrap: balance; }
-  #welcome p { margin: 16px auto 0; max-width: 520px; font-size: 16px; line-height: 1.5; color: rgba(255,255,255,.92); }
-  #welcome .go { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 28px; }
-  /* la cápsula: cristal «clear», transparente y sin desenfoque, con el canto doblando lo de detrás (filtro #liquid) y cogiendo la luz */
-  #ui #welGo { padding: 17px 40px 16px; border-radius: 999px; color: #fff; background: rgba(255,255,255,.06); font-size: 12.5px;
-    -webkit-backdrop-filter: blur(6px) saturate(150%); backdrop-filter: url(#liquid) saturate(150%) brightness(1.06);
-    box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1.5px 1px rgba(255,255,255,.8), inset 0 -1.5px 1px rgba(255,255,255,.3), inset 1.5px 0 1px rgba(255,255,255,.3), inset -1.5px 0 1px rgba(255,255,255,.3), inset 0 0 14px rgba(255,255,255,.14);
-    transition: transform .3s cubic-bezier(.2,.7,.2,1), background .3s; }
-  #ui #welGo:hover { transform: scale(1.045); background: rgba(255,255,255,.12); }
-  #welcome .alt { color: rgba(255,255,255,.8); border-bottom: 1px solid var(--line); padding-bottom: 2px; } #welcome .alt:hover { color: #fff; border-color: #fff; }
+  #welcome p { display: none; }
+  #welcome .go { display: flex; justify-content: center; align-items: center; gap: 34px; margin-top: 30px; }
+  #ui #welGo, #welcome .alt { padding: 0 0 5px; border-radius: 0; background: none; font-size: 11.5px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.55); transition: border-color .3s, opacity .3s; }
+  #welcome .alt { opacity: .6; border-bottom-color: transparent; }
+  #ui #welGo:hover, #welcome .alt:hover { border-bottom-color: #fff; opacity: 1; }
   body.welcome #dock, body.welcome #hint { opacity: 0; pointer-events: none; } #dock { transition: opacity .8s; }
-  /* cursor: una lente ovalada de cristal «clear» con los dos patos dentro, que dobla lo que tiene debajo.
-     Solo con ratón; en pantallas táctiles no existe. El punto de clic es su centro. */
+  /* cursor: uno de los patos del logo, blanco y liso. Solo con ratón; el punto de clic es el pico. */
   /* «modo disfrute»: con la información recogida, vuelven la línea del día y los tiempos de l'Albufera, en una sola franja fina
      justo encima del índice: a la izquierda la hora (ahora, día rápido y la regla para arrastrar), a la derecha el tiempo.
      En cuanto se despliega información o está la bienvenida, se retiran. */
@@ -158,15 +154,15 @@
   #hint { bottom: 132px; }
   @media (max-width: 900px) { #panel, #weather { display: none; } }
   @media (hover: hover) and (pointer: fine) {
-    /* cursor nativo del sistema con la lente de los patos: lo mueve el propio ordenador, a la velocidad normal del ratón,
+    /* cursor nativo del sistema con el pato: lo mueve el propio ordenador, a la velocidad normal del ratón,
        vaya como vaya la escena (el de antes era un dibujo de la página y solo avanzaba al ritmo de los fotogramas) */
-    html.lens, html.lens * { cursor: url(assets/logo/cursor.png) 32 13, auto !important;
-      cursor: -webkit-image-set(url(assets/logo/cursor.png) 1x, url(assets/logo/cursor@2x.png) 2x) 32 13, auto !important;
-      cursor: image-set(url(assets/logo/cursor.png) 1x, url(assets/logo/cursor@2x.png) 2x) 32 13, auto !important; }
+    html.lens, html.lens * { cursor: url(assets/logo/cursor.png) 40 12, auto !important;
+      cursor: -webkit-image-set(url(assets/logo/cursor.png) 1x, url(assets/logo/cursor@2x.png) 2x) 40 12, auto !important;
+      cursor: image-set(url(assets/logo/cursor.png) 1x, url(assets/logo/cursor@2x.png) 2x) 40 12, auto !important; }
     html.lens :is(button, a, input, [tabindex]), html.lens :is(button, a, input, [tabindex]) * {   /* sobre algo que se puede pulsar, crece */
-      cursor: url(assets/logo/cursor-hot.png) 40 16, pointer !important;
-      cursor: -webkit-image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 40 16, pointer !important;
-      cursor: image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 40 16, pointer !important; }
+      cursor: url(assets/logo/cursor-hot.png) 48 14, pointer !important;
+      cursor: -webkit-image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 48 14, pointer !important;
+      cursor: image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 48 14, pointer !important; }
     #cur { display: none; }
   }
   @media (max-width: 900px) { .sec { grid-template-columns: 1fr; row-gap: 14px; } .sec .idx { padding: 0; } #nav { overflow-x: auto; } body.open #panels { height: 62vh; } }
@@ -271,10 +267,9 @@
     </nav>
   </div>
   <div id="welcome" role="dialog" aria-labelledby="welTitle">
-    <div class="live caps"><span class="dot"></span><span id="welLive">En directe · el Saler</span></div>
+    <div class="live caps"><span class="dot"></span><span id="welLive">En directe</span></div>
     <h2 id="welTitle">Açò no és una foto.<br><em>És l'Albufera, ara mateix.</em></h2>
-    <p>El racó on ens casarem, amb l'hora i l'oratge d'allí. Guaita-hi sempre que vulgues.</p>
-    <div class="go"><button class="caps" id="welGo">Entra</button><button class="alt caps" id="welSound">Entra amb so</button></div>
+    <div class="go"><button class="caps" id="welGo">Entra</button><button class="alt caps" id="welSound">Amb so</button></div>
   </div>
   <div id="cur" aria-hidden="true"></div>
   <div id="hint" class="caps">← ↑ ↓ → per a caminar · arrossega per a mirar</div>
@@ -2493,7 +2488,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // la línea «en directe»: la hora y el tiempo reales, leídos de la propia escena y dichos en valenciano
   const CA = [['pocas nubes', 'pocs núvols'], ['despejado', 'cel serè'], ['cubierto', 'cel cobert'], ['nubes', 'núvols'], ['lluvia', 'pluja'], ['tormenta', 'tempesta'], ['viento', 'vent']];
   setInterval(() => { let w = ($('#wInfo').textContent || '').trim(); if (!w || /Consultando|Sin datos/.test(w)) w = ''; w = w.replace(/\s*·\s*viento.*$/, ''); for (const [a, b] of CA) w = w.replace(a, b);
-    $('#welLive').textContent = 'En directe · el Saler · ' + $('#clock').textContent + (w ? ' · ' + w : ''); }, 1000);
+    $('#welLive').textContent = $('#clock').textContent + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
   $('#sound').addEventListener('click', () => { $('#btnSound').click(); setTimeout(() => { $('#sound').textContent = $('#btnSound').getAttribute('aria-pressed') === 'true' ? 'So · on' : 'So · off'; }, 500); $('#sound').blur(); });
   // modo disfrute: los controles de la escena, dichos en valenciano
   for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid'], ['wReal', 'Temps real'], ['wClear', 'Serè'], ['wSun', 'Núvols'], ['wRain', 'Pluja'], ['wStorm', 'Tempesta']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }
