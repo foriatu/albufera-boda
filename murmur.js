@@ -1,5 +1,7 @@
 // Murmuración: una gran bandada de estorninos a lo lejos que se retuerce como una sola masa,
 // y de vez en cuando confluye, pájaro a pájaro, en las dos figuras del logo, las sostiene unos segundos y se deshace como una ola.
+// No está siempre: después de volar un rato baja en reguero al carrizal del fondo, se queda posada (escondida entre las cañas)
+// un par de minutos y vuelve a levantarse de golpe, como hacen los estorninos de verdad.
 import * as THREE from 'three';
 
 const R = (a, b) => a + Math.random() * (b - a);
@@ -17,19 +19,22 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aWing', new THREE.Float32BufferAttribute(W, 1));
   const phase = new Float32Array(N); for (let i = 0; i < N; i++) phase[i] = Math.random() * 100;
   g.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+  const rest = new Float32Array(N), restAttr = new THREE.InstancedBufferAttribute(rest, 1); restAttr.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aRest', restAttr);   // 1 = ya posado entre las cañas: deja de aletear y se pierde de vista
   const mat = new THREE.ShaderMaterial({
     uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(0.06, 0.06, 0.07) }, uHaze: { value: new THREE.Color() }, uHazeAmt: { value: 0.18 }, uAmt: { value: 0 } },
     side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    vertexShader: `attribute float aWing, aPhase; uniform float uT; varying float vF;
+    vertexShader: `attribute float aWing, aPhase, aRest; uniform float uT; varying float vF; varying float vR;
       void main(){
         vec3 p = position;
         float f = sin(uT * (11.0 + mod(aPhase, 3.0)) + aPhase);
+        f *= 1.0 - aRest; vR = aRest;
         p.y += aWing * f * 0.75; p.x *= 1.0 - aWing * 0.25 * max(0.0, f);   // al subir, el ala se recoge un poco
         vF = 0.75 + 0.25 * f;
         gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(p, 1.0);
       }`,
-    fragmentShader: `uniform vec3 uCol, uHaze; uniform float uHazeAmt, uAmt; varying float vF;
-      void main(){ gl_FragColor = vec4(mix(uCol * vF, uHaze, uHazeAmt), uAmt); }`,
+    fragmentShader: `uniform vec3 uCol, uHaze; uniform float uHazeAmt, uAmt; varying float vF; varying float vR;
+      void main(){ gl_FragColor = vec4(mix(uCol * vF, uHaze, uHazeAmt), uAmt * (1.0 - vR)); }`,
   });
   const mesh = new THREE.InstancedMesh(g, mat, N); mesh.frustumCulled = false; mesh.visible = false; scene.add(mesh);
 
@@ -37,7 +42,9 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
   const D = 400, fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
   const right = new THREE.Vector3(-fwd.z, 0, fwd.x), up = new THREE.Vector3(0, 1, 0);
   const center = camera.position.clone().addScaledVector(fwd, D * Math.cos(0.17)).setY(D * Math.sin(0.17));   // por encima del logo de cristal, sin salirse por arriba del encuadre
-  const LW = 0.50 * D;   // ancho de las figuras: la mitad del encuadre, más o menos
+  const LW = 0.50 * D;
+  // el dormidero: una franja de carrizal al fondo, más allá de la bandada, a ras del agua
+  const roostC = camera.position.clone().addScaledVector(fwd, D * 1.35).setY(1.6);   // ancho de las figuras: la mitad del encuadre, más o menos
 
   // ---------- las figuras del logo como nube de puntos: más pájaros donde el dibujo es más denso ----------
   const logo = [];
@@ -56,6 +63,7 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
   });
 
   // ---------- estado de cada pájaro ----------
+  const roost = [];
   const pos = [], vel = [], off = [], slot = new Int32Array(N), delay = new Float32Array(N), wob = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     // posición personal dentro de la masa: un elipsoide aplanado, más denso en el centro
@@ -63,9 +71,10 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
     off.push(new THREE.Vector3(Math.sin(b) * Math.cos(a) * r, Math.cos(b) * r * 0.45, Math.sin(b) * Math.sin(a) * r * 0.6));
     pos.push(center.clone().add(off[i].clone().multiplyScalar(80))); vel.push(new THREE.Vector3(R(-5, 5), 0, R(-5, 5)));
     wob[i] = Math.random() * 100;
+    roost.push(roostC.clone().addScaledVector(right, R(-170, 170)).addScaledVector(fwd, R(-40, 40)).setY(R(0.8, 2.4)));
   }
   const dummy = new THREE.Object3D(), tgt = new THREE.Vector3(), des = new THREE.Vector3(), mc = new THREE.Vector3(), look = new THREE.Vector3();
-  let mode = 'free', tMode = 0, nextForm = 25, formW = 0;
+  let mode = 'free', tMode = 0, nextForm = 25, formW = 0, formed = false, nextLand = 1e9, nextRise = 0, restDirty = false;
 
   // centro y forma de la masa libre: se desplaza despacio y se estira, se pliega y gira como una nube de humo
   function massTarget(i, t, out) {
@@ -91,6 +100,15 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
   function update(t, dt, day, rain, hor) {
     const amt = clamp((day - 0.2) / 0.3, 0, 1) * (1 - clamp(rain / 0.3, 0, 1));
     mat.uniforms.uAmt.value += (amt - mat.uniforms.uAmt.value) * Math.min(1, dt * 0.5);
+    // ciclo largo: vuelo (con la figura del logo) → bajan al carrizal → posados un rato → se levantan
+    const a0 = t - tMode;
+    if (mode === 'free' && formed && t > nextLand) {
+      mode = 'land'; tMode = t;
+      for (let i = 0; i < N; i++) delay[i] = 3.5 * clamp(pos[i].clone().sub(center).dot(right) / 220 + 0.5, 0, 1) + R(0, 2.5);   // bajan en reguero, de un lado al otro
+    } else if (mode === 'land' && a0 > 22) { mode = 'roost'; tMode = t; nextRise = t + R(90, 170); for (let i = 0; i < N; i++) { pos[i].copy(roost[i]); vel[i].set(0, 0, 0); rest[i] = 1; } restAttr.needsUpdate = true; }
+    else if (mode === 'roost' && t > nextRise) { mode = 'rise'; tMode = t; for (let i = 0; i < N; i++) delay[i] = R(0, 1.6) + 1.2 * Math.abs(roost[i].clone().sub(roostC).dot(right)) / 170; }   // estallan desde el centro
+    else if (mode === 'rise' && a0 > 12) { mode = 'free'; tMode = t; formed = false; nextForm = t + R(15, 28); }
+    if (mode === 'roost') { mesh.visible = false; return; }   // posados entre las cañas: no se ven, y no se dibujan
     mesh.visible = mat.uniforms.uAmt.value > 0.01; if (!mesh.visible) return;
     mat.uniforms.uT.value = t; if (hor) mat.uniforms.uHaze.value.copy(hor);
     // en equipos lentos se dan varios pasos por fotograma, para que la bandada llegue a la forma a tiempo igualmente
@@ -98,11 +116,12 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
 
     // ciclo: masa libre → confluyen en el logo → lo sostienen → se deshace en ola
     const a = t - tMode;
-    if (mode === 'free' && t > nextForm && amt > 0.5) { if (!startForm(t)) nextForm = t + 3; }
+    if (mode === 'free' && !formed && t > nextForm && amt > 0.5) { if (!startForm(t)) nextForm = t + 3; }
     else if (mode === 'gather' && a > 11) { mode = 'hold'; tMode = t; }
     else if (mode === 'hold' && a > 8) { mode = 'release'; tMode = t; for (let i = 0; i < N; i++) delay[i] = 1.8 * (logo[slot[i]].x / LW + 0.5) + R(0, 1.2); }   // se suelta de un lado al otro
-    else if (mode === 'release' && a > 9) { mode = 'free'; tMode = t; nextForm = t + R(70, 110); }
+    else if (mode === 'release' && a > 9) { mode = 'free'; tMode = t; formed = true; nextLand = t + R(14, 26); }
     formW = mode === 'gather' ? ease(clamp(a / 9, 0, 1)) : mode === 'hold' ? 1 : mode === 'release' ? 1 - ease(clamp(a / 7, 0, 1)) : 0;
+    const flying = mode === 'land' || mode === 'rise';
 
     for (let i = 0; i < N; i++) {
       const p = pos[i], v = vel[i];
@@ -110,7 +129,12 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
       for (let st = 0; st < steps; st++) {
       massTarget(i, t, tgt);
       k = 0;
-      if (mode !== 'free') {
+      let kL = 0;
+      if (flying) {
+        // hacia el carrizal (o desde él): cada uno a su ritmo, en picado al bajar y de golpe al subir
+        kL = mode === 'land' ? ease(clamp((a - delay[i]) / 7, 0, 1)) : 1 - ease(clamp((a - delay[i]) / 4, 0, 1));
+        tgt.lerp(roost[i], kL);
+      } else if (mode !== 'free') {
         // cada uno se incorpora (o se suelta) a su ritmo
         k = mode === 'gather' ? ease(clamp((a - delay[i]) / 6.5, 0, 1)) : mode === 'hold' ? 1 : 1 - ease(clamp((a - delay[i]) / 4.5, 0, 1));
         if (k > 0) {
@@ -122,20 +146,22 @@ export function createMurmuration({ scene, camera, logoSrc = 'assets/logo/logo-h
       }
       // persiguen su punto con inercia: velocidad y giro limitados, así la masa fluye con retraso y nunca de golpe
       des.copy(tgt).sub(p);
-      const dist = des.length(), maxV = 14 + 10 * k;
-      des.multiplyScalar(Math.min(maxV, dist * (0.55 + 1.1 * k)) / Math.max(dist, 1e-3)).sub(v);
-      const acc = 9 + 14 * k; if (des.length() > acc * dt) des.setLength(acc * dt);
+      const dist = des.length(), maxV = 14 + 10 * k + 26 * kL;
+      des.multiplyScalar(Math.min(maxV, dist * (0.55 + 1.1 * k + 0.6 * kL)) / Math.max(dist, 1e-3)).sub(v);
+      const acc = 9 + 14 * k + 22 * kL; if (des.length() > acc * dt) des.setLength(acc * dt);
       v.add(des);
       // un poco de ruido propio: cada pájaro duda y corrige
       v.x += Math.sin(t * 2.3 + wob[i]) * 0.9 * dt * (1 - k * 0.7); v.y += Math.cos(t * 1.9 + wob[i] * 1.7) * 0.6 * dt * (1 - k * 0.7);
       p.addScaledVector(v, dt);
       }
+      if (flying) rest[i] = clamp(1 - p.distanceTo(roost[i]) / 7, 0, 1);   // al tocar las cañas plegan las alas y desaparecen
       // orientado según su vuelo; cuando apenas avanza (en el logo), mira de lado a lado
       if (v.lengthSq() > 0.5) look.copy(p).add(v); else look.set(p.x + Math.sin(t + wob[i]), p.y, p.z + Math.cos(t + wob[i]));
       dummy.position.copy(p); dummy.lookAt(look); dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
+    if (flying) { restDirty = true; restAttr.needsUpdate = true; } else if (restDirty) { restDirty = false; rest.fill(0); restAttr.needsUpdate = true; }
   }
-  return { update, get mode() { return mode; }, form: t => { nextForm = t; }, center, mesh };
+  return { update, get mode() { return mode; }, form: t => { nextForm = t; }, land: t => { formed = true; nextLand = t; }, rise: t => { nextRise = t; }, center, mesh };
 }
