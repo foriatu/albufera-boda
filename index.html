@@ -50,25 +50,27 @@
   }
   #panel button[aria-pressed=true] { background: rgba(255,255,255,.92); color: #15161a; border-color: transparent; }
   /* Entrada: la escena aparece de una vez, ya cargada, en vez de ir rellenándose a trozos */
-  #veil { position: fixed; inset: 0; z-index: 10; background: #0d0f12; transition: opacity 1.8s ease; pointer-events: none; }
+  #veil { position: fixed; inset: 0; z-index: 10; background: #0d0f12; transition: opacity 2.6s cubic-bezier(.45,0,.25,1) .5s; pointer-events: none; }
   #veil.off { opacity: 0; }
+  /* al terminar: primero el logo se desvanece y se aleja un poco, luego se abre el paisaje despacio */
+  #veil.off #veilLogo { animation: veilOut 1s ease forwards; }
+  @keyframes veilOut { from { opacity: .92; transform: scale(1); filter: blur(0); } to { opacity: 0; transform: scale(.94); filter: blur(3px); } }
   /* carga: el óvalo de los patos gira como una moneda, se para un momento y vuelve a girar; debajo, una línea fina con lo que falta */
-  #veilLogo { position: absolute; left: 50%; top: 50%; width: 180px; margin: -60px 0 0 -90px; perspective: 700px; opacity: 0; animation: veilIn 1.2s .15s ease forwards; }
-  #veilLogo img { display: block; width: 100%; height: auto; animation: coin 3.6s cubic-bezier(.65,0,.35,1) infinite; filter: drop-shadow(0 0 18px rgba(255,236,210,.18)); }
+  #veilLogo { position: absolute; left: 50%; top: 50%; width: 180px; margin: -60px 0 0 -90px; perspective: 700px; opacity: 0; animation: veilIn 1.4s .1s ease forwards; will-change: opacity, transform; }
+  #veilLogo img { display: block; width: 100%; height: auto; animation: coin 4.2s cubic-bezier(.45,0,.25,1) infinite; will-change: transform; filter: drop-shadow(0 0 18px rgba(255,236,210,.18)); }
   @keyframes coin { 0%, 18% { transform: rotateY(0); } 62%, 100% { transform: rotateY(360deg); } }
   @keyframes veilIn { to { opacity: .92; } }
-  #veilBar { position: absolute; left: 50%; top: calc(50% + 62px); width: 120px; height: 1px; margin-left: -60px; background: rgba(255,240,220,.6); transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
   @media (prefers-reduced-motion: reduce) { #veilLogo img { animation: none; } }
   /* ================= WEB DE LA BODA =================
      Sin cajas. Al pie, un índice fino siempre visible; la información crece hacia arriba desde él al pasar el ratón
      (se recoge sola al apartarlo; con un clic queda fija). El fondo es un desenfoque progresivo que nace del pie y se
      disuelve hacia arriba, sin bordes. Arriba queda l'Albufera entera. */
-  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Light.otf) format('opentype'); font-weight: 300; font-style: normal; font-display: swap; }
-  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-LightCilati.otf) format('opentype'); font-weight: 300; font-style: italic; font-display: swap; }
-  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Regular.otf) format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
-  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Cilati.otf) format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
-  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Medium.otf) format('opentype'); font-weight: 500; font-style: normal; font-display: swap; }
-  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-MediumCilati.otf) format('opentype'); font-weight: 500; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-Light.woff2) format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-LightCilati.woff2) format('woff2'); font-weight: 300; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-Cilati.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-Medium.woff2) format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-MediumCilati.woff2) format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
   @font-face { font-family: 'Quiet Attempt'; src: url(assets/fonts/QuietAttemptRegular.woff2) format('woff2'); font-display: swap; }
   :root { --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; --serif: 'Swear Display', 'Instrument Serif', Georgia, serif; --script: 'Quiet Attempt', cursive; --hand: 'Gochi Hand', cursive;
     --pad: clamp(22px, 3.4vw, 56px); --line: rgba(255,255,255,.34); --soft: rgba(255,255,255,.66); --hand-ink: #cfdcff; }
@@ -300,7 +302,7 @@
   <div id="cur" aria-hidden="true"></div>
   <div id="hint" class="caps">← ↑ ↓ → per a caminar · arrossega per a mirar</div>
 </div>
-<div id="veil" aria-hidden="true"><div id="veilLogo"><img src="assets/logo/logo-carga.webp" alt="" width="360" height="138"></div><div id="veilBar"></div></div>
+<div id="veil" aria-hidden="true"><div id="veilLogo"><img src="assets/logo/logo-carga.webp" alt="" width="360" height="138"></div></div>
 <div id="weather" role="group" aria-label="Tiempo">
   <button id="wReal" aria-pressed="true" title="El tiempo que hace ahora mismo en la Albufera">Tiempo real</button>
   <div id="wInfo" aria-live="polite"></div>
@@ -487,9 +489,9 @@ import { createAlbuferenc } from './albuferenc.js?v=3';
 // ---------- carga ----------
 // Todo lo que se descarga (texturas, modelos) pasa por el gestor por defecto de three.js: con él se mueve la barra
 // y, cuando no queda nada pendiente, se precompilan los shaders y se descubre la escena. Si algo falla o tarda, no bloquea.
-const veil = document.getElementById('veil'), veilBar = document.getElementById('veilBar');
+const veil = document.getElementById('veil');
 let revealing = false;
-const lift = () => { if (!veil.isConnected || veil.classList.contains('off')) return; veil.classList.add('off'); setTimeout(() => veil.remove(), 2200); };
+const lift = () => { if (!veil.isConnected || veil.classList.contains('off')) return; veil.classList.add('off'); setTimeout(() => veil.remove(), 3400); };
 async function reveal() {
   if (revealing) return; revealing = true;
   // los shaders se compilan antes de descubrir la escena, para que no dé tirones al aparecer; como mucho se espera 3 s
@@ -498,7 +500,6 @@ async function reveal() {
   lift();
   if (MOBILE) setTimeout(lighten, 4000);   // por si alguna planta terminó de sembrarse después
 }
-THREE.DefaultLoadingManager.onProgress = (url, done, total) => { veilBar.style.transform = `scaleX(${done / total})`; };
 THREE.DefaultLoadingManager.onLoad = () => setTimeout(reveal, 300);   // un respiro, por si una carga encadena otra
 THREE.DefaultLoadingManager.onError = url => console.warn('no se pudo cargar', url);
 setTimeout(lift, 14000);   // pase lo que pase, a los 14 s se entra; con una conexión muy lenta lo que falte aparece después
