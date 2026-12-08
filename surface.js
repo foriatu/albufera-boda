@@ -26,7 +26,7 @@ export function createSurface({ scene, groundY, EYE, loadGLTF, perches, waveY })
   };
   // troncos: pocos, con corteza fotografiada, algo torcidos, de grosor irregular y con los extremos partidos
   const texL = new THREE.TextureLoader(), barkTex = (f, srgb) => { const t = texL.load('assets/tex/' + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const barkMat = new THREE.MeshStandardMaterial({ map: barkTex('bark_brown_02_diff.jpg', true), normalMap: barkTex('bark_brown_02_nor_gl.jpg'), normalScale: new THREE.Vector2(1.6, 1.6), color: 0x8f8375, roughness: 0.82 });
+  const barkMat = new THREE.MeshStandardMaterial({ map: barkTex('bark_brown_02_diff.webp', true), normalMap: barkTex('bark_brown_02_nor_gl.webp'), normalScale: new THREE.Vector2(1.6, 1.6), color: 0x8f8375, roughness: 0.82 });
   const endMat = new THREE.MeshStandardMaterial({ color: 0x8a7350, roughness: 1 });
   const logGeo = (r0, L, seed, stub) => {
     const NS = 18, NR = 14, pos = [], uv = [], idx = [], bend = R(-0.06, 0.06) * L, bend2 = R(-0.03, 0.03) * L;

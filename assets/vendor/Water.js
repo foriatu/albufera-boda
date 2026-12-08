@@ -65,6 +65,7 @@ class Water extends Mesh {
 		const mirrorCamera = new PerspectiveCamera();
 
 		const renderTarget = new WebGLRenderTarget( textureWidth, textureHeight, { type: HalfFloatType } );
+		this.renderTarget = renderTarget;   // accesible desde fuera para ajustar su tamaño al de la pantalla
 
 		const mirrorShader = {
 
@@ -378,7 +379,15 @@ class Water extends Mesh {
 
 		scope.material = material;
 
+		const lastCam = new Matrix4(); let mirrorTick = 0, mirrorReady = false;
 		scope.onBeforeRender = function ( renderer, scene, camera ) {
+
+			// si la cámara no se ha movido, el reflejo del fotograma anterior sirve: se rehace uno de cada dos
+			mirrorTick ++;
+			const still = mirrorReady && lastCam.equals( camera.matrixWorld );
+			lastCam.copy( camera.matrixWorld );
+			if ( still && ( mirrorTick & 1 ) ) return;
+			mirrorReady = true;
 
 			mirrorWorldPosition.setFromMatrixPosition( scope.matrixWorld );
 			cameraWorldPosition.setFromMatrixPosition( camera.matrixWorld );

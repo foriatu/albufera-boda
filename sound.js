@@ -11,7 +11,7 @@ export function createSound(base = 'assets/audio/') {
   async function load() {
     await Promise.all(FILES.map(async k => {
       try {
-        const b = await ctx.decodeAudioData(await (await fetch(base + k + '.mp3')).arrayBuffer());
+        const b = await ctx.decodeAudioData(await (await fetch(base + k + '.m4a')).arrayBuffer());
         // cada grabación viene a un volumen distinto: se igualan por su energía media
         const d = b.getChannelData(0); let s = 0, n = 0;
         let pk = 0; for (let i = 0; i < d.length; i += 23) { s += d[i] * d[i]; n++; pk = Math.max(pk, Math.abs(d[i])); }

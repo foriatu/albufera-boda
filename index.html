@@ -160,10 +160,9 @@
   @media (hover: hover) and (pointer: fine) {
     html.lens, html.lens * { cursor: none !important; }
     #cur { position: fixed; left: 0; top: 0; z-index: 50; width: 64px; height: 24px; margin: -12px 0 0 -32px; border-radius: 50%; pointer-events: none; opacity: 0;
-      background: rgba(255,255,255,.05) url(assets/logo/patos-cursor.png) center / 100% 100% no-repeat;
-      -webkit-backdrop-filter: blur(3px) saturate(150%); backdrop-filter: url(#liquidCur) saturate(150%) brightness(1.05);
+      background: url(assets/logo/patos-cursor.png) center / 100% 100% no-repeat, radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.22), rgba(255,255,255,.06) 70%);
       box-shadow: 0 6px 18px rgba(0,0,0,.28), inset 0 1.2px 1px rgba(255,255,255,.85), inset 0 -1.2px 1px rgba(255,255,255,.3), inset 0 0 8px rgba(255,255,255,.18);
-      transition: opacity .3s, width .3s cubic-bezier(.2,.7,.2,1), height .3s cubic-bezier(.2,.7,.2,1), margin .3s cubic-bezier(.2,.7,.2,1); will-change: transform; }
+      transition: opacity .3s, width .2s ease, height .2s ease, margin .2s ease; will-change: transform; contain: strict; }
     #cur.on { opacity: 1; }
     #cur.hot { width: 82px; height: 31px; margin: -15.5px 0 0 -41px; }       /* sobre algo que se puede pulsar, crece */
     #cur.down { width: 56px; height: 21px; margin: -10.5px 0 0 -28px; }       /* al pulsar, se encoge un instante */
@@ -207,10 +206,6 @@
   <filter id="liquid" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="560" height="400">
     <feImage id="liquidMap" x="0" y="0" width="560" height="400" result="map" preserveAspectRatio="none"/>
     <feDisplacementMap in="SourceGraphic" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G"/>
-  </filter>
-  <filter id="liquidCur" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="92" height="35">
-    <feImage id="liquidCurMap" x="0" y="0" width="92" height="35" result="map" preserveAspectRatio="none"/>
-    <feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </defs></svg>
 <div id="ui">
@@ -455,12 +450,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { Water } from './assets/vendor/Water.js?v=71';
+import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=5';
-import { createSurface } from './surface.js?v=67';
+import { createSound } from './sound.js?v=6';
+import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=6';
 
@@ -473,8 +469,10 @@ const lift = () => { if (!veil.isConnected || veil.classList.contains('off')) re
 async function reveal() {
   if (revealing) return; revealing = true;
   // los shaders se compilan antes de descubrir la escena, para que no dé tirones al aparecer; como mucho se espera 3 s
+  if (MOBILE) lighten();
   try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 3000))]); } catch (e) { /* se compila al vuelo */ }
   lift();
+  if (MOBILE) setTimeout(lighten, 4000);   // por si alguna planta terminó de sembrarse después
 }
 THREE.DefaultLoadingManager.onProgress = (url, done, total) => { veilBar.style.transform = `scaleX(${done / total})`; };
 THREE.DefaultLoadingManager.onLoad = () => setTimeout(reveal, 300);   // un respiro, por si una carga encadena otra
@@ -609,19 +607,25 @@ if (hora && /^\d{1,2}:\d{2}$/.test(hora)) {
 // ---------- render ----------
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 // Resolución nativa de la pantalla (hasta 2x); si el equipo no llega a un ritmo fluido, se baja sola por pasos
-const fitRatio = () => Math.max(1, Math.min(devicePixelRatio || 1, 2, Math.sqrt(4.5e6 / (innerWidth * innerHeight))));   // tope de unos 4,5 millones de píxeles
+// Móvil o tableta (dedo en vez de ratón): la gráfica es mucho más modesta y la batería cuenta; se dibuja con menos píxeles y con todos los recortes de calidad desde el principio
+const MOBILE = matchMedia('(pointer: coarse)').matches;
+const maxRatio = () => Math.max(1, Math.min(devicePixelRatio || 1, MOBILE ? 1.5 : 2, Math.sqrt((MOBILE ? 1.1e6 : 4.5e6) / (innerWidth * innerHeight))));   // lo más nítido que se permite: unos 4,5 millones de píxeles
+const fitRatio = () => Math.max(1, Math.min(maxRatio(), Math.sqrt((MOBILE ? 0.75e6 : 2.6e6) / (innerWidth * innerHeight))));   // se arranca más contenido (unos 2,6 millones) y sube solo si el equipo va sobrado
 let pixelRatio = fitRatio();
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // las sombras se recalculan a mano, un fotograma de cada dos (ver frame)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x8899aa, 0.00028);
 const EYE = new THREE.Vector3(0, 0.92, -0.8);
+const NO_MIRROR = 4;   // capa de lo que no sale en el reflejo del agua: se ahorra dibujarlo dos veces
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 60000);
+camera.layers.enable(NO_MIRROR);
 camera.position.copy(EYE);
 camera.lookAt(0, -1.6, -25);
 
@@ -645,7 +649,7 @@ scene.add(dome);
 // luz
 const sunLight = new THREE.DirectionalLight(0xffffff, 3);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.mapSize.setScalar(MOBILE ? 1024 : 2048);
 Object.assign(sunLight.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 1, far: 260 });
 sunLight.shadow.intensity = 0.8; sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 0.04;
 scene.add(sunLight, sunLight.target);
@@ -674,7 +678,7 @@ function waterGrid(cx, cy) {
 }
 const water = new Water(waterGrid(EYE.x, -EYE.z), {
   textureWidth: 1600, textureHeight: 900,   // el reflejo, a una resolución cercana a la de la pantalla: sin bloques
-  waterNormals: tex('assets/tex/waternormals.jpg', false),
+  waterNormals: tex('assets/tex/waternormals.webp', false),
   sunDirection: new THREE.Vector3(), sunColor: 0xffffff, waterColor: 0x10231c,
   distortionScale: 2.2, fog: true,
 });
@@ -710,11 +714,11 @@ const groundY = (x, z) => {
   g.computeVertexNormals();
   g.setAttribute('uv1', g.attributes.uv);
   const mat = new THREE.MeshStandardMaterial({
-    map: tex('assets/tex/brown_mud_leaves_01_diff.jpg', true, 42, 13),
-    normalMap: tex('assets/tex/brown_mud_leaves_01_nor.jpg', false, 42, 13), normalScale: new THREE.Vector2(1.9, 1.9),
-    roughnessMap: tex('assets/tex/brown_mud_leaves_01_arm.jpg', false, 42, 13),
-    aoMap: tex('assets/tex/brown_mud_leaves_01_arm.jpg', false, 42, 13), aoMapIntensity: 1.3,
-    displacementMap: tex('assets/tex/brown_mud_leaves_01_disp.jpg', false, 42, 13), displacementScale: 0.055, displacementBias: -0.024,
+    map: tex('assets/tex/brown_mud_leaves_01_diff.webp', true, 42, 13),
+    normalMap: tex('assets/tex/brown_mud_leaves_01_nor.webp', false, 42, 13), normalScale: new THREE.Vector2(1.9, 1.9),
+    roughnessMap: tex('assets/tex/brown_mud_leaves_01_arm.webp', false, 42, 13),
+    aoMap: tex('assets/tex/brown_mud_leaves_01_arm.webp', false, 42, 13), aoMapIntensity: 1.3,
+    displacementMap: tex('assets/tex/brown_mud_leaves_01_disp.webp', false, 42, 13), displacementScale: 0.055, displacementBias: -0.024,
     color: 0x9a9482, roughness: 1, metalness: 0,
   });
   // franja mojada junto al agua: más oscura, brillante y con el cielo reflejado
@@ -908,7 +912,7 @@ const pierDist = (x, z) => {
   // combada por los años: baja hacia tierra y cede entre pilotes
   const deckY = d => 0.50 - 0.05 * Math.sin(d * 0.9) - 0.04 * Math.sin(d * 0.31 + 1) - Math.max(0, 1.4 - d) * 0.14;
   // madera vieja de verdad (escaneada): gris plata por el sol y el agua, agrietada y con la veta abierta
-  const wt = { map: tex('assets/tex/rough_wood_diff.jpg', true), nor: tex('assets/tex/rough_wood_nor_gl.jpg', false), arm: tex('assets/tex/rough_wood_arm.jpg', false) };
+  const wt = { map: tex('assets/tex/rough_wood_diff.webp', true), nor: tex('assets/tex/rough_wood_nor_gl.webp', false), arm: tex('assets/tex/rough_wood_arm.webp', false) };
   // Madera a la intemperie: manchas, verdín donde guarda humedad, base ennegrecida por el agua y oscurecida con la lluvia
   const wood = (c, opts = {}) => {
     const mt = new THREE.MeshStandardMaterial({ map: wt.map, normalMap: wt.nor, normalScale: new THREE.Vector2(1.25, 1.25), roughnessMap: wt.arm, aoMap: wt.arm, roughness: 1, color: c, ...opts });
@@ -1029,7 +1033,7 @@ const pierDist = (x, z) => {
   }
   { const [x, z] = at(len - 0.35, 0.25); perches.push({ pos: new THREE.Vector3(x, deckY(len) + 0.02, z) }); }
   meshes.push(beamMesh, crossMesh);
-  for (const mesh of meshes) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); }
+  for (const mesh of meshes) { mesh.castShadow = mesh.receiveShadow = true; if (mesh.isInstancedMesh) { mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 0.5; } scene.add(mesh); }
 
   // restos de uso: cabos enrollados, una defensa de neumático y lo que queda de la barandilla
   const extras = new THREE.Group();
@@ -1192,8 +1196,8 @@ function animatePerson(P, t, dt, push) {
 boatKit.sitA = -1.45; boatKit.sitB = 1.5;
 {
   const mat = new THREE.MeshStandardMaterial({
-    map: tex('assets/tex/black_painted_planks_diff.jpg', true), normalMap: tex('assets/tex/black_painted_planks_nor.jpg', false),
-    roughnessMap: tex('assets/tex/black_painted_planks_arm.jpg', false), color: 0x9a9690, roughness: 1, side: THREE.DoubleSide,
+    map: tex('assets/tex/black_painted_planks_diff.webp', true), normalMap: tex('assets/tex/black_painted_planks_nor.webp', false),
+    roughnessMap: tex('assets/tex/black_painted_planks_arm.webp', false), color: 0x9a9690, roughness: 1, side: THREE.DoubleSide,
   });
   const deckMat = new THREE.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, color: 0xc9a77a, roughness: 0.95, side: THREE.DoubleSide });
   const L = 3.2, nu = 36, pos = [], uv = [], idx = [], fpos = [], fuv = [], fidx = [];
@@ -1563,7 +1567,7 @@ async function buildPlants() {
       const dry = Math.random();
       im.setColorAt(i, col.setRGB(mix(1.2, 2.0, dry) * p.t, mix(1.4, 1.6, dry) * p.t, mix(1.0, 0.7, dry) * p.t));
     });
-    im.frustumCulled = false;
+    im.computeBoundingSphere(); im.boundingSphere.radius += 1.5; im.frustumCulled = true;   // margen para el balanceo del viento
     if (shadows) {
       im.castShadow = true; im.receiveShadow = true;
       im.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaTest: 0.38 });
@@ -1628,13 +1632,13 @@ async function buildDebris() {
       im.setMatrixAt(i, d.matrix);
       if (tint) im.setColorAt(i, tint(col));
     });
-    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+    im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); im.boundingSphere.radius += 0.5; im.frustumCulled = true; scene.add(im);
   };
   const clearOfCamera = (x, z) => !(Math.abs(x) < 0.7 && z > -1.9);
 
   // piedras medio enterradas a lo largo de la línea del agua
   const rockMat = rocks[0].material; rockMat.color.set(0xb4aa9a);
-  const rockSets = [rocks[2], rocks[5], rocks[0]], lists = [[], [], []];
+  const rockSets = [rocks[1], rocks[2], rocks[0]], lists = [[], [], []];
   for (let i = 0; i < 54; i++) {
     const x = rnd(-10, 10), z = zAtHeight(x, 0) + rnd(-1.7, 1.0), s = 0.035 + 0.26 * Math.pow(Math.random(), 2.4);
     if (!clearOfCamera(x, z)) continue;
@@ -1686,7 +1690,7 @@ async function buildDebris() {
     d.position.set(p.x, p.y, p.z); d.rotation.set(0, p.ry, 0); d.scale.set(p.s, p.r, p.r); d.updateMatrix(); caneMesh.setMatrixAt(i, d.matrix);
     const k = Math.random(); caneMesh.setColorAt(i, col.setRGB(mix(0.30, 0.62, k), mix(0.24, 0.52, k), mix(0.12, 0.28, k)));
   });
-  caneMesh.castShadow = caneMesh.receiveShadow = true; caneMesh.frustumCulled = false; scene.add(caneMesh);
+  caneMesh.castShadow = caneMesh.receiveShadow = true; caneMesh.computeBoundingSphere(); caneMesh.boundingSphere.radius += 0.5; scene.add(caneMesh);
 }
 
 // ---------- aves en vuelo ----------
@@ -1782,7 +1786,7 @@ let envNext = 0;
 // con el punteado del dibujo esmerilado, y un surco que repite el óvalo del logo junto al canto.
 const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 async function buildLogo() {
-  const [hImg, fImg] = await Promise.all([loadImg('assets/logo/logo-height.png'), loadImg('assets/logo/logo-frost.png')]);
+  const [hImg, fImg] = await Promise.all([loadImg('assets/logo/logo-height.png'), loadImg('assets/logo/logo-frost.webp')]);
   const hc = document.createElement('canvas'); hc.width = hImg.width; hc.height = hImg.height;
   const hx = hc.getContext('2d'); hx.drawImage(hImg, 0, 0); const hd = hx.getImageData(0, 0, hc.width, hc.height).data;
   const height = (u, v) => {   // u, v en [-1, 1] dentro de la caja del óvalo; bilineal
@@ -1845,10 +1849,11 @@ async function buildLogo() {
   });
   const faceMat = () => glass({ roughnessMap: frost, transmissionMap: frost, map: shadeMap, normalMap: carveN, normalScale: new THREE.Vector2(1.4, 1.4) });
   plaque.add(new THREE.Mesh(face(true), faceMat()), new THREE.Mesh(face(false), faceMat()));
+  plaque.traverse(o => o.layers.set(NO_MIRROR));
 
 }
 buildLogo().catch(e => console.error(e));
-renderer.transmissionResolutionScale = 0.5;   // lo que se ve a través del cristal se dibuja a media resolución: va borroso por la refracción y cuesta la mitad
+renderer.transmissionResolutionScale = 0.33;   // lo que se ve a través del cristal se dibuja a media resolución: va borroso por la refracción y cuesta la mitad
 function updatePlaque(t) {
   // gira sin parar sobre sí mismo, con un leve cabeceo, y sube y baja
   plaque.rotation.set(0.06 * Math.sin(t * 0.37), (t - 6.5) * 0.42, 0.03 * Math.sin(t * 0.5));   // de frente hacia los 6,5 s, cuando ya se ha entrado
@@ -1862,9 +1867,38 @@ function updatePlaque(t) {
 }
 
 // ---------- posproceso ----------
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+// El suavizado de bordes (MSAA ×4) solo hace falta al dibujar la escena. Antes todo el posprocesado trabajaba sobre imágenes
+// multimuestra y cada efecto pagaba su propia resolución de muestras: cada uno costaba 10-25 ms en lugar de menos de 1.
+// Ahora la escena se dibuja con MSAA en su propio búfer, se resuelve una vez y los efectos trabajan sobre una imagen normal.
+class SceneMSAAPass {
+  constructor(scene, camera) {
+    this.scene = scene; this.camera = camera; this.enabled = true; this.needsSwap = false; this.clear = true; this.renderToScreen = false;
+    this.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    this.copy = new ShaderPass(CopyShader);
+  }
+  setSize(w, h) { this.rt.setSize(w, h); }
+  render(renderer, writeBuffer, readBuffer) {
+    renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(this.scene, this.camera);
+    this.copy.render(renderer, readBuffer, this.rt);   // resuelve las muestras una sola vez y deja la imagen donde la leen los efectos
+  }
+  dispose() { this.rt.dispose(); this.copy.dispose(); }
+}
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType }));
 composer.setPixelRatio(renderer.getPixelRatio());
-composer.addPass(new RenderPass(scene, camera));
+const scenePass = new SceneMSAAPass(scene, camera);
+composer.addPass(scenePass);
+// La refracción del disco de cristal obliga a pintar la escena otra vez en un búfer aparte, del que solo se usa lo que queda
+// detrás del disco: cielo, agua y la otra orilla. Ahí no hay cañas, piedras ni restos, así que en esa pasada se saltan
+// todos los objetos repetidos (instancias), que eran la mayor parte del trabajo. Se reconoce porque es el único búfer que no
+// es ni la imagen principal ni el reflejo del agua.
+{
+  // Y en el reflejo del agua se saltan las piedras, guijarros y ramas varadas de la orilla: están en tierra o a ras del agua,
+  // casi no se reflejan, y las piedras escaneadas son de lo más pesado de la escena.
+  const isMirror = rt => rt && rt.texture === water.material.uniforms.mirrorSampler.value;
+  const skipIn = (o, rt) => { if (!rt || rt === scenePass.rt) return false; if (isMirror(rt)) return o._shore ??= /rock_moss|dry_branches/.test(o.material?.name || ''); return true; };
+  THREE.InstancedMesh.prototype.onBeforeRender = function (r) { if (this.count && skipIn(this, r.getRenderTarget())) { this._skip = this.count; this.count = 0; } };
+  THREE.InstancedMesh.prototype.onAfterRender = function () { if (this._skip) { this.count = this._skip; this._skip = 0; } };
+}
 const rays = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uSun: { value: new THREE.Vector2(0.5, 0.5) }, uAmt: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
@@ -1872,15 +1906,15 @@ const rays = new ShaderPass({
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
       if(uAmt > 0.001){
-        vec2 st = (uSun-vUv)/36.0*0.9;
+        vec2 st = (uSun-vUv)/24.0*0.9;
         vec2 p = vUv+st*fract(sin(dot(vUv, vec2(12.9898, 78.233)))*43758.5453);
         float w = 1.0; vec3 acc = vec3(0.);
-        for(int i=0;i<36;i++){
+        for(int i=0;i<24;i++){
           p += st;
           vec3 q = texture2D(tDiffuse, clamp(p, 0., 1.)).rgb;
-          acc += min(q, vec3(8.))*smoothstep(1.2, 3.0, max(max(q.r, q.g), q.b))*w; w *= 0.955;
+          acc += min(q, vec3(8.))*smoothstep(1.2, 3.0, max(max(q.r, q.g), q.b))*w; w *= 0.933;
         }
-        c.rgb += acc/36.0*uAmt*exp(-length(uSun-vUv)*1.6);
+        c.rgb += acc/24.0*uAmt*exp(-length(uSun-vUv)*1.6);
       }
       gl_FragColor = c;
     }`,
@@ -1961,7 +1995,7 @@ composer.addPass(filmPass);
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   pixelRatio = fitRatio(); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio);
-  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); mirrorSize();
   perf.settle = performance.now() + 5000;
 });
 // Tecla I: datos de la pantalla y del rendimiento, para diagnosticar
@@ -1972,14 +2006,33 @@ addEventListener('keydown', e => { if (e.code === 'KeyI') infoBox.style.display 
 const gpuName = (() => { try { const g = renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?'; } catch (e) { return '?'; } })();
 const perf = { frames: 0, since: performance.now(), fps: 0, settle: performance.now() + 8000 };
 document.addEventListener('visibilitychange', () => { perf.frames = 0; perf.since = performance.now(); perf.settle = performance.now() + 5000; });
+// Escalones de calidad, de lo que menos se nota a lo que más
+const QUALITY = [
+  { scene: true, apply() { scene.traverse(o => { if (o.isInstancedMesh && /grass/.test(o.material?.name || '')) o.castShadow = false; }); renderer.shadowMap.needsUpdate = true; } },   // las miles de cañas dejan de proyectar sombra
+  { apply() { renderer.transmissionResolutionScale = 0.25; shadowEvery = 3; } },
+  { apply() { scenePass.rt.samples = 2; scenePass.rt.dispose(); } },                                                                                     // suavizado de bordes ×2 en vez de ×4                                                                         // refracción del cristal más basta; sombras cada tres fotogramas
+  { scene: true, apply() { scene.traverse(o => { if (o.isInstancedMesh && /grass_medium_01/.test(o.material?.name || '') && o.count > 1000) o.layers.set(NO_MIRROR); }); } },   // el carrizo de los lados deja de reflejarse
+];
+let shadowEvery = 2, shadowTick = 0;
+// en el móvil se aplican todos de entrada (los que recorren la escena se repiten sin daño, por las plantas que llegan tarde)
+function lighten() { for (const q of QUALITY) if (!q.done || q.scene) { q.done = true; q.apply(); } }
+function mirrorSize() { const w = Math.min(MOBILE ? 900 : 1600, Math.round(innerWidth * pixelRatio * (MOBILE ? 0.6 : 0.75))), h = Math.round(w * innerHeight / innerWidth); water.renderTarget.setSize(w, h); }
+mirrorSize();
 function watchPerformance() {
   perf.frames++;
   const now = performance.now(), span = now - perf.since;
   if (span < 2000) return;
   perf.fps = perf.frames * 1000 / span; perf.frames = 0; perf.since = now;
   // por debajo de 4 fps no es falta de potencia: es que el navegador frena la pestaña en segundo plano
-  if (now > perf.settle && perf.fps < 38 && perf.fps > 4 && !document.hidden && pixelRatio > 1) {
-    pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio); perf.settle = now + 4000;
+  // Si va justo, primero se quita lo caro que no se nota y solo después se baja la resolución:
+  // en equipos modestos el límite es cuánto se dibuja, no cuántos píxeles, y bajar la resolución apenas ayudaba.
+  if (now > perf.settle && perf.fps < 38 && perf.fps > 4 && !document.hidden) {
+    const step = QUALITY.find(q => !q.done);
+    if (step) { step.done = true; step.apply(); perf.settle = now + 3000; }
+    else if (pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio); mirrorSize(); perf.settle = now + 4000; }
+  } else if (now > perf.settle && perf.fps > 57 && !document.hidden && pixelRatio < maxRatio() && !QUALITY.some(q => q.done)) {
+    // va sobrado: se gana nitidez poco a poco, hasta el máximo
+    pixelRatio = Math.min(maxRatio(), pixelRatio + 0.25); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio); mirrorSize(); perf.settle = now + 5000;
   }
   if (infoBox.style.display !== 'none') infoBox.textContent = `ventana ${innerWidth}×${innerHeight} · pantalla ${devicePixelRatio}x\ndibujo ${Math.round(innerWidth * pixelRatio)}×${Math.round(innerHeight * pixelRatio)} (${pixelRatio}x)\n${perf.fps.toFixed(0)} fps\n${gpuName}`;
 }
@@ -1990,7 +2043,7 @@ let duckRi = 0;
 const duckLife = createDucks({ scene, groundY, waveY, splash: splashDrops, sound,
   ring: (x, z, t, a) => water.material.uniforms.duckR.value[duckRi++ % 6].set(x, z, t, a),
   wake: (i, x, z, ang, v) => water.material.uniforms.duckW.value[i].set(x, z, ang, v) });
-const murmur = createMurmuration({ scene, camera });
+const murmur = createMurmuration({ scene, camera, count: MOBILE ? 1800 : 3500 }); murmur.mesh.layers.set(NO_MIRROR);
 buildPlants().catch(e => console.error(e));
 buildDebris().catch(e => console.error(e));
 loadBirds().catch(e => console.error(e));
@@ -2166,7 +2219,7 @@ const motes = (() => {
       }`,
     fragmentShader: `uniform vec3 uCol; varying float vA; void main(){ vec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; gl_FragColor = vec4(uCol * vA * exp(-r * 3.0), 1.0); }`,
   });
-  const pts = new THREE.Points(g, m); pts.frustumCulled = false; scene.add(pts);
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.layers.set(NO_MIRROR); scene.add(pts);
   return m;
 })();
 function frame() {
@@ -2266,6 +2319,7 @@ function frame() {
   sunNdc.copy(camera.position).addScaledVector(sunDir, 1000).project(camera);
   rays.uniforms.uSun.value.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
   rays.uniforms.uAmt.value = sunNdc.z < 1 && Math.abs(sunNdc.x) < 1.6 ? 0.55 * smooth(-0.06, 0.03, el) * (1 - rain) : 0;
+  rays.enabled = rays.uniforms.uAmt.value > 0.002;   // sin sol en pantalla, el paso no se calcula
 
   updateWalk(t, dt);
   if (window.__dbg) { camera.position.fromArray(window.__dbg.p); camera.lookAt(...window.__dbg.l); }
@@ -2323,7 +2377,7 @@ function frame() {
     dreamPass.uniforms.uRot.value = 0.28 + 0.02 * Math.sin(t * 0.05);
     dreamPass.uniforms.uTexel.value.set(1 / (innerWidth * pixelRatio), 1 / (innerHeight * pixelRatio));
     water.material.uniforms.uGlit.value = sunny * (1 - smooth(0.5, 1.2, waveAmt)); water.material.uniforms.uGlitSpread.value = 1 - backlit;
-    bloom.strength += 0.08 * dream + 0.06 * sunny; mist.strength = 0.16 * dream; mist.radius = 0.95; bloom.radius = 0.8 + 0.2 * dream; bloom.threshold = 1.7 - 0.25 * dream;
+    bloom.strength += 0.08 * dream + 0.06 * sunny; mist.strength = 0.16 * dream; mist.radius = 0.95; mist.enabled = mist.strength > 0.004; bloom.radius = 0.8 + 0.2 * dream; bloom.threshold = 1.7 - 0.25 * dream;
     filmPass.uniforms.uT.value = t; filmPass.uniforms.uAmt.value = 0.35 + 0.65 * dream; filmPass.uniforms.uAspect.value = innerWidth / innerHeight;
     filmPass.uniforms.uWarm.value.setRGB(1.0, 0.84 + 0.04 * day, 0.62 + 0.08 * day);
     const onScreen = sunNdc.z < 1 && Math.abs(sunNdc.x) < 1.3 && Math.abs(sunNdc.y) < 1.3;
@@ -2331,11 +2385,12 @@ function frame() {
     motes.uniforms.uAmt.value = Math.max(sunny, 0.5 * dream * day) * (1 - rain); motes.uniforms.uSun.value.copy(sunDir); motes.uniforms.uCam.value.copy(camera.position);
     motes.uniforms.uCol.value.setRGB(1.0, 0.86, 0.62).multiplyScalar(0.9 / renderer.toneMappingExposure); motes.uniforms.uPx.value = innerHeight * pixelRatio / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
+  if (++shadowTick % shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
   composer.render();
   watchPerformance();
 }
 requestAnimationFrame(frame);
-window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent, ripple, timer, boatKit, trailFish, water, birdLife, walk, keys, launchFish, startTrail, sound, strike, jet, duckLife, murmur };
+window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent, ripple, timer, boatKit, trailFish, water, birdLife, walk, keys, launchFish, startTrail, sound, strike, jet, duckLife, murmur, composer, passes: { rays, bloom, finish, dreamPass, mist, filmPass } };
 </script>
 <script>
 // ================= WEB DE LA BODA: índice al pie que despliega la información hacia arriba =================
@@ -2400,26 +2455,13 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // ---- cursor de cristal: sigue al ratón con un punto de inercia; su lente es una elipse que dobla más cuanto más cerca del canto ----
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const cur = $('#cur'); document.documentElement.classList.add('lens');
-    const lensMap = () => {
-      const W = cur.offsetWidth, H = cur.offsetHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
-      const x = c.getContext('2d'), im = x.createImageData(W, H), d = im.data, a = W / 2, b = H / 2;
-      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-        const ex = (px + 0.5 - a) / a, ey = (py + 0.5 - b) / b, r = Math.hypot(ex, ey), i = (py * W + px) * 4;
-        let nx = ex / a, ny = ey / b; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-        const k = Math.min(1, Math.max(0, (r - 0.35) / 0.65)), m = r > 1 ? 0 : k * k * 0.5;
-        d[i] = 128 - nx * m * 255; d[i + 1] = 128 - ny * m * 255; d[i + 2] = 128; d[i + 3] = 255;
-      }
-      x.putImageData(im, 0, 0);
-      for (const n of [$('#liquidCur'), $('#liquidCurMap')]) { n.setAttribute('width', W); n.setAttribute('height', H); }
-      $('#liquidCurMap').setAttribute('href', c.toDataURL());
-    };
-    lensMap(); cur.addEventListener('transitionend', lensMap);
-    let mx = innerWidth / 2, my = innerHeight / 2, cxp = mx, cyp = my;
-    addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mx = e.clientX; my = e.clientY; cur.classList.add('on');
-      cur.classList.toggle('hot', !!e.target.closest('button, a, input, [tabindex]')); }, { passive: true });
+    let hotEl = null;
+    const move = e => { if (e.pointerType === 'touch') return; cur.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      if (!cur.classList.contains('on')) cur.classList.add('on');
+      if (e.target !== hotEl) { hotEl = e.target; cur.classList.toggle('hot', !!(hotEl.closest && hotEl.closest('button, a, input, [tabindex]'))); } };
+    addEventListener('onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove', move, { passive: true });   // en Chrome, el evento crudo llega antes que el fotograma
     addEventListener('pointerdown', () => cur.classList.add('down'), true); addEventListener('pointerup', () => cur.classList.remove('down'), true);
     document.addEventListener('mouseleave', () => cur.classList.remove('on'));
-    (function follow() { cxp += (mx - cxp) * 0.35; cyp += (my - cyp) * 0.35; cur.style.transform = `translate3d(${cxp}px, ${cyp}px, 0)`; requestAnimationFrame(follow); })();
   }
   $('#welSound').addEventListener('click', () => enter(true)); $('#welGo').addEventListener('click', () => enter(false));
   addEventListener('keydown', e => { if (B.classList.contains('welcome') && (e.key === 'Enter' || e.key === 'Escape')) enter(false); });
