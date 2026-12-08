@@ -179,6 +179,15 @@
   #wInfo { display: none !important; }
   body.open #panel, body.open #weather, body.welcome #panel, body.welcome #weather, body:not(.ready) #panel, body:not(.ready) #weather { opacity: 0; pointer-events: none; transform: translateY(10px); }
   #hint { bottom: 132px; }
+  /* el tiempo: cinco iconos finos en columna, pegados al borde derecho a media altura; el nombre aparece al pasar el ratón */
+  body #weather { right: calc(var(--pad) - 6px); top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; align-items: center; gap: 6px; opacity: .85; text-shadow: none; }
+  body #weather button { position: relative; width: 34px; height: 34px; padding: 0; border: 0; display: grid; place-items: center; opacity: .5; letter-spacing: 0; filter: drop-shadow(0 1px 6px rgba(0,0,0,.45)); transition: opacity .3s; }
+  body #weather button svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+  body #weather button:hover, body #weather button[aria-pressed=true] { opacity: 1; border: 0; }
+  body #weather button[aria-pressed=true]::after { content: ''; position: absolute; right: -3px; top: 50%; width: 3px; height: 3px; margin-top: -1.5px; border-radius: 50%; background: #fff; }
+  body #weather button::before { content: attr(aria-label); position: absolute; right: 40px; top: 50%; transform: translate(6px, -50%); white-space: nowrap; font: 500 10.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+  body #weather button:hover::before { opacity: .9; transform: translate(0, -50%); }
+  body.open #weather, body.welcome #weather, body:not(.ready) #weather { transform: translate(10px, -50%); }
   @media (max-width: 900px) { #panel, #weather { display: none; } }
   @media (hover: hover) and (pointer: fine) {
     /* cursor nativo del sistema con el pato: lo mueve el propio ordenador, a la velocidad normal del ratón,
@@ -2533,7 +2542,17 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
     $('#welLive').textContent = $('#clock').textContent + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
   $('#sound').addEventListener('click', () => { $('#btnSound').click(); setTimeout(() => { $('#sound').textContent = $('#btnSound').getAttribute('aria-pressed') === 'true' ? 'So · on' : 'So · off'; }, 500); $('#sound').blur(); });
   // modo disfrute: los controles de la escena, dichos en valenciano
-  for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid'], ['wReal', 'Temps real'], ['wClear', 'Serè'], ['wSun', 'Núvols'], ['wRain', 'Pluja'], ['wStorm', 'Tempesta']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }
+  for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }
+  // el tiempo, con iconos de línea en vez de palabras
+  const CLOUD = 'M7 14.5h10.5a3.8 3.8 0 0 0 .6-7.55A5.7 5.7 0 0 0 6.6 6 4.3 4.3 0 0 0 7 14.5z';
+  const ICONS = {
+    wReal: ['Temps real', '<circle cx="12" cy="12" r="1.8"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/>'],
+    wClear: ['Serè', '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>'],
+    wSun: ['Núvols', '<path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/>'],
+    wRain: ['Pluja', '<path d="' + CLOUD + '"/><path d="M8.5 17.5l-1 2.5M12.5 17.5l-1 2.5M16.5 17.5l-1 2.5"/>'],
+    wStorm: ['Tempesta', '<path d="' + CLOUD + '"/><path d="M12.8 15.5l-2.3 3.5h3l-2.3 3.5"/>'],
+  };
+  for (const [id, [label, svg]] of Object.entries(ICONS)) { const b = document.getElementById(id); if (!b) continue; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>'; b.setAttribute('aria-label', label); b.removeAttribute('title'); }
   const tick = () => { $('#countDays').textContent = Math.max(0, Math.ceil((new Date('2027-06-25T00:00:00+02:00') - Date.now()) / 864e5)); };
   tick(); setInterval(tick, 60000);
   $('#ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Marina i Xavi//Boda//CA', 'BEGIN:VEVENT', 'UID:boda-marina-xavi-20270625', 'DTSTAMP:20261115T000000Z', 'DTSTART;VALUE=DATE:20270625', 'DTEND;VALUE=DATE:20270626', 'SUMMARY:Boda de Marina i Xavi', 'LOCATION:El Saler\\, València', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
