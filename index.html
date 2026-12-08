@@ -2096,7 +2096,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; try { el.setPointerCapture(e.pointerId); } catch (err) { /* sin captura: sigue funcionando sobre el lienzo */ } el.style.cursor = 'grabbing'; });
   el.addEventListener('pointermove', e => {
     if (!drag) return;
-    const k = 1.4 / innerHeight;   // arrastrar toda la altura de la pantalla gira unos 80°
+    const k = (MOBILE ? 2.4 : 1.4) / innerHeight;   // arrastrar toda la altura de la pantalla gira unos 80° (en el móvil, más: la pantalla es estrecha)
     if (gyro.on) { gyro.h0 += (e.clientX - drag.x) * k; gyro.p0 += (e.clientY - drag.y) * k; }   // con el giroscopio, arrastrar recoloca la referencia
     else { walk.yawT = clamp(walk.yawT - (e.clientX - drag.x) * k, -0.9, 0.9); walk.pitchT = clamp(walk.pitchT + (e.clientY - drag.y) * k, -0.45, 0.38); }
     drag.x = e.clientX; drag.y = e.clientY;
@@ -2109,7 +2109,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 // apunte el móvil al entrar es «de frente». Si se gira más allá del paisaje, la referencia se arrastra con él,
 // para que al volver responda enseguida y no haya que deshacer el giro sobrante.
 const gyro = { on: false, asked: false, h0: null, p0: 0 };
-if (MOBILE) document.getElementById('hint').textContent = 'mou el mòbil per a mirar al voltant';
+if (MOBILE) document.getElementById('hint').textContent = 'arrossega amb el dit per a mirar al voltant';
 window.__gyroStart = () => gyro.start?.();
 {
   const q = new THREE.Quaternion(), qx = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), qs = new THREE.Quaternion(),
@@ -2130,6 +2130,7 @@ window.__gyroStart = () => gyro.start?.();
   };
   // En iPhone hay que pedir permiso, y solo se puede dentro de un toque; en Android basta con escuchar
   gyro.start = () => {
+    return;   // desactivado: en el móvil la vista queda quieta, como una foto, y se mira arrastrando con el dedo
     if (!MOBILE || gyro.asked) return; gyro.asked = true;
     const go = () => addEventListener('deviceorientation', onOrient);
     const D = window.DeviceOrientationEvent;
