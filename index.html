@@ -152,7 +152,8 @@
   @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(255,107,94,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,94,0); } }
   #welcome h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 3.9vw, 62px); line-height: 1.02; letter-spacing: -.014em; text-wrap: balance; }
   #welcome p { display: none; }
-  #welcome .go { display: flex; justify-content: center; align-items: center; gap: 34px; margin-top: 30px; }
+  #welcome .go { display: none !important; }   /* sin «Entra» ni «Amb so»: un clic en cualquier sitio, o se va sola a los 10 s */
+  #welcome .go-old { display: flex; justify-content: center; align-items: center; gap: 34px; margin-top: 30px; }
   #ui #welGo, #welcome .alt { padding: 0 0 5px; border-radius: 0; background: none; font-size: 11.5px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.55); transition: border-color .3s, opacity .3s; }
   #welcome .alt { opacity: .6; border-bottom-color: transparent; }
   #ui #welGo:hover, #welcome .alt:hover { border-bottom-color: #fff; opacity: 1; }
@@ -2487,7 +2488,8 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   document.addEventListener('pointerdown', e => { if (B.classList.contains('open') && e.target.tagName === 'CANVAS') close(); }, true);
   // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
-  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) B.classList.add('welcome'); }, 1800); } }, 200);
+  // sin botones en la bienvenida: se entra con un clic en cualquier sitio, o sola a los 10 s
+  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); setTimeout(() => enter(false, 'quan'), 10000); } }, 1800); } }, 200);
   function enter(withSound, sec = 'inici') {
     window.__gyroStart?.();   // el permiso del giroscopio en iPhone tiene que pedirse justo aquí, dentro del toque
     if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
