@@ -207,6 +207,19 @@
       cursor: image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 48 14, pointer !important; }
     #cur { display: none; }
   }
+  /* móvil: el menú no cabe; una flechita arriba a la derecha y un deslizamiento lento avisan de que hay más secciones */
+  #navMore { display: none; }
+  @media (max-width: 900px) {
+    #nav { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+    #nav.end { -webkit-mask-image: none; mask-image: none; }
+    #nav.moved { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 82%, transparent); }
+    #nav.moved.end { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%); mask-image: linear-gradient(90deg, transparent, #000 9%); }
+    #navMore { display: block; position: absolute; right: 0; bottom: 42px; width: 22px; height: 10px; opacity: .75; pointer-events: none; transition: opacity .6s ease; animation: navNudge 2.4s ease-in-out infinite; }
+    #navMore svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 4px rgba(0,0,0,.5)); }
+    #navMore.end { opacity: 0; }
+    body.welcome #navMore { opacity: 0; }
+  }
+  @keyframes navNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   @media (max-width: 900px) { .sec { grid-template-columns: 1fr; row-gap: 14px; } .sec .idx { padding: 0; } #nav { overflow-x: auto; } body.open #panels { height: 62vh; } }
 </style>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
@@ -304,6 +317,7 @@
         <div class="det"><span class="caps">Assistència</span><p>Ací podràs dir-nos si vens, amb qui, i si tens alguna al·lèrgia.</p><p class="hand" style="font-size:16px">Tenim moltes ganes de veure't!</p></div>
       </section>
     </div>
+    <span id="navMore" aria-hidden="true"><svg viewBox="0 0 22 10"><path d="M1 5h19M16 1l4 4-4 4"/></svg></span>
     <nav id="nav" class="caps" aria-label="Informació de la boda">
       <button data-sec="quan"><i>01</i><span>Quan</span></button><button data-sec="on"><i>02</i><span>On</span></button><button data-sec="programa"><i>03</i><span>Programa</span></button><button data-sec="taula"><i>04</i><span>Taula</span></button><button data-sec="arribar"><i>05</i><span>Com arribar</span></button><button data-sec="confirma"><i>06</i><span>Confirma</span></button>
       <button id="pin"><span>Tanca ✕</span></button>
@@ -2491,6 +2505,24 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   $('#dock').addEventListener('mouseenter', () => clearTimeout(tClose));
   $('#dock').addEventListener('mouseleave', () => { if (!B.classList.contains('pinned')) tClose = setTimeout(close, 420); });
   $('#pin').addEventListener('click', close);
+  // móvil: el menú se desliza muy despacio hacia la derecha y vuelve, para que se vea que sigue; en cuanto se toca, se queda quieto
+  { const nav = $('#nav'), more = $('#navMore'), mq = matchMedia('(max-width: 900px)');
+    let x = 0, dir = 1, wait = 2500, stop = false, last = 0;
+    const mark = () => { const end = nav.scrollLeft >= nav.scrollWidth - nav.clientWidth - 2; nav.classList.toggle('end', end); nav.classList.toggle('moved', nav.scrollLeft > 2); more.classList.toggle('end', end); };
+    const quit = () => { stop = true; };
+    ['touchstart', 'pointerdown', 'wheel'].forEach(t => nav.addEventListener(t, quit, { passive: true }));
+    nav.addEventListener('scroll', mark, { passive: true });
+    const tick = now => {
+      const dt = Math.min(64, now - (last || now)); last = now;
+      const max = nav.scrollWidth - nav.clientWidth;
+      if (!stop && mq.matches && max > 4 && !B.classList.contains('welcome')) {
+        if (wait > 0) wait -= dt;
+        else { x += dir * dt * 0.016; if (x >= max) { x = max; dir = -1; wait = 1800; } else if (x <= 0) { x = 0; dir = 1; wait = 4500; } nav.scrollLeft = x; }
+      } else x = nav.scrollLeft;
+      if (!stop) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick); mark(); addEventListener('resize', mark);
+  }
   // un clic en el paisaje (fuera del menú y de los textos) lo recoge todo y deja solo la contemplación; arrastrar para mirar no cuenta
   { let down = null;
     addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; }, true);
