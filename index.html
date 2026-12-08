@@ -158,14 +158,16 @@
   #hint { bottom: 132px; }
   @media (max-width: 900px) { #panel, #weather { display: none; } }
   @media (hover: hover) and (pointer: fine) {
-    html.lens, html.lens * { cursor: none !important; }
-    #cur { position: fixed; left: 0; top: 0; z-index: 50; width: 64px; height: 24px; margin: -12px 0 0 -32px; border-radius: 50%; pointer-events: none; opacity: 0;
-      background: url(assets/logo/patos-cursor.png) center / 100% 100% no-repeat, radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.22), rgba(255,255,255,.06) 70%);
-      box-shadow: 0 6px 18px rgba(0,0,0,.28), inset 0 1.2px 1px rgba(255,255,255,.85), inset 0 -1.2px 1px rgba(255,255,255,.3), inset 0 0 8px rgba(255,255,255,.18);
-      transition: opacity .3s, width .2s ease, height .2s ease, margin .2s ease; will-change: transform; contain: strict; }
-    #cur.on { opacity: 1; }
-    #cur.hot { width: 82px; height: 31px; margin: -15.5px 0 0 -41px; }       /* sobre algo que se puede pulsar, crece */
-    #cur.down { width: 56px; height: 21px; margin: -10.5px 0 0 -28px; }       /* al pulsar, se encoge un instante */
+    /* cursor nativo del sistema con la lente de los patos: lo mueve el propio ordenador, a la velocidad normal del ratón,
+       vaya como vaya la escena (el de antes era un dibujo de la página y solo avanzaba al ritmo de los fotogramas) */
+    html.lens, html.lens * { cursor: url(assets/logo/cursor.png) 32 13, auto !important;
+      cursor: -webkit-image-set(url(assets/logo/cursor.png) 1x, url(assets/logo/cursor@2x.png) 2x) 32 13, auto !important;
+      cursor: image-set(url(assets/logo/cursor.png) 1x, url(assets/logo/cursor@2x.png) 2x) 32 13, auto !important; }
+    html.lens :is(button, a, input, [tabindex]), html.lens :is(button, a, input, [tabindex]) * {   /* sobre algo que se puede pulsar, crece */
+      cursor: url(assets/logo/cursor-hot.png) 40 16, pointer !important;
+      cursor: -webkit-image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 40 16, pointer !important;
+      cursor: image-set(url(assets/logo/cursor-hot.png) 1x, url(assets/logo/cursor-hot@1.5x.png) 1.5x) 40 16, pointer !important; }
+    #cur { display: none; }
   }
   @media (max-width: 900px) { .sec { grid-template-columns: 1fr; row-gap: 14px; } .sec .idx { padding: 0; } #nav { overflow-x: auto; } body.open #panels { height: 62vh; } }
 </style>
@@ -2490,17 +2492,8 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
     fi.setAttribute('href', c.toDataURL());
   }
   liquidMap(); addEventListener('resize', liquidMap); if (document.fonts && document.fonts.ready) document.fonts.ready.then(liquidMap);
-  // ---- cursor de cristal: sigue al ratón con un punto de inercia; su lente es una elipse que dobla más cuanto más cerca del canto ----
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const cur = $('#cur'); document.documentElement.classList.add('lens');
-    let hotEl = null;
-    const move = e => { if (e.pointerType === 'touch') return; cur.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-      if (!cur.classList.contains('on')) cur.classList.add('on');
-      if (e.target !== hotEl) { hotEl = e.target; cur.classList.toggle('hot', !!(hotEl.closest && hotEl.closest('button, a, input, [tabindex]'))); } };
-    addEventListener('onpointerrawupdate' in window ? 'pointerrawupdate' : 'pointermove', move, { passive: true });   // en Chrome, el evento crudo llega antes que el fotograma
-    addEventListener('pointerdown', () => cur.classList.add('down'), true); addEventListener('pointerup', () => cur.classList.remove('down'), true);
-    document.addEventListener('mouseleave', () => cur.classList.remove('on'));
-  }
+  // ---- cursor de cristal: es un cursor nativo (ver el CSS de html.lens); aquí solo se activa con ratón ----
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) document.documentElement.classList.add('lens');
   $('#welSound').addEventListener('click', () => enter(true)); $('#welGo').addEventListener('click', () => enter(false));
   addEventListener('keydown', e => { if (B.classList.contains('welcome') && (e.key === 'Enter' || e.key === 'Escape')) enter(false); });
   // la línea «en directe»: la hora y el tiempo reales, leídos de la propia escena y dichos en valenciano
