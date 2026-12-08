@@ -2454,6 +2454,14 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   $('#dock').addEventListener('mouseenter', () => clearTimeout(tClose));
   $('#dock').addEventListener('mouseleave', () => { if (!B.classList.contains('pinned')) tClose = setTimeout(close, 420); });
   $('#pin').addEventListener('click', close);
+  // un clic en el paisaje (fuera del menú y de los textos) lo recoge todo y deja solo la contemplación; arrastrar para mirar no cuenta
+  { let down = null;
+    addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; }, true);
+    addEventListener('pointerup', e => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; } down = null;
+      if (!B.classList.contains('open') || e.target.closest('#nav, #top, #panel, #weather, #welcome, button, a, input, .sec > *')) return;
+      close();
+    }, true); }
   $('#brand').addEventListener('click', () => { open('inici', true); $('#brand').blur(); });
   $$('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.go, true); }));
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
