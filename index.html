@@ -2064,11 +2064,48 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   el.addEventListener('pointermove', e => {
     if (!drag) return;
     const k = 1.4 / innerHeight;   // arrastrar toda la altura de la pantalla gira unos 80°
-    walk.yawT = clamp(walk.yawT - (e.clientX - drag.x) * k, -0.9, 0.9); walk.pitchT = clamp(walk.pitchT + (e.clientY - drag.y) * k, -0.45, 0.38);
+    if (gyro.on) { gyro.h0 += (e.clientX - drag.x) * k; gyro.p0 += (e.clientY - drag.y) * k; }   // con el giroscopio, arrastrar recoloca la referencia
+    else { walk.yawT = clamp(walk.yawT - (e.clientX - drag.x) * k, -0.9, 0.9); walk.pitchT = clamp(walk.pitchT + (e.clientY - drag.y) * k, -0.45, 0.38); }
     drag.x = e.clientX; drag.y = e.clientY;
   });
   const end = () => { drag = null; el.style.cursor = 'grab'; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+// Móvil: el teléfono es una ventana. Uno se queda quieto en la orilla y, al girar el móvil, la mirada gira con él
+// (a la derecha, a la izquierda, arriba al cielo, abajo al agua). La primera lectura fija la referencia: hacia donde
+// apunte el móvil al entrar es «de frente». Si se gira más allá del paisaje, la referencia se arrastra con él,
+// para que al volver responda enseguida y no haya que deshacer el giro sobrante.
+const gyro = { on: false, asked: false, h0: null, p0: 0 };
+if (MOBILE) document.getElementById('hint').textContent = 'mou el mòbil per a mirar al voltant';
+window.__gyroStart = () => gyro.start?.();
+{
+  const q = new THREE.Quaternion(), qx = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), qs = new THREE.Quaternion(),
+    eu = new THREE.Euler(), f = new THREE.Vector3(), zee = new THREE.Vector3(0, 0, 1);
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const onOrient = e => {
+    if (e.alpha == null || e.beta == null) return;
+    const D = THREE.MathUtils.DEG2RAD, scr = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * D;
+    eu.set(e.beta * D, e.alpha * D, -e.gamma * D, 'YXZ');
+    q.setFromEuler(eu).multiply(qx).multiply(qs.setFromAxisAngle(zee, -scr));   // del marco del móvil al del mundo, con Y hacia arriba
+    f.set(0, 0, -1).applyQuaternion(q);
+    const h = Math.atan2(f.x, -f.z), p = Math.asin(clamp(f.y, -1, 1));
+    if (gyro.h0 === null) { gyro.h0 = h - walk.yawT; gyro.p0 = p - walk.pitchT; }   // se entra mirando lo mismo que había en pantalla
+    let dy = wrap(h - gyro.h0), dp = p - gyro.p0;
+    if (dy > 0.9) { gyro.h0 = wrap(h - 0.9); dy = 0.9; } else if (dy < -0.9) { gyro.h0 = wrap(h + 0.9); dy = -0.9; }
+    if (dp > 0.8) { gyro.p0 = p - 0.8; dp = 0.8; } else if (dp < -0.5) { gyro.p0 = p + 0.5; dp = -0.5; }   // con el móvil se puede mirar bien arriba, al cielo y a la bandada
+    walk.yawT = dy; walk.pitchT = dp; gyro.on = true;
+  };
+  // En iPhone hay que pedir permiso, y solo se puede dentro de un toque; en Android basta con escuchar
+  gyro.start = () => {
+    if (!MOBILE || gyro.asked) return; gyro.asked = true;
+    const go = () => addEventListener('deviceorientation', onOrient);
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') go(); }).catch(() => { gyro.asked = false; });
+    else if (D) go();
+  };
+  if (MOBILE) addEventListener('touchend', () => gyro.start(), { passive: true });   // si no se pasa por la bienvenida, el primer toque sirve
+  // al girar la pantalla (vertical ↔ horizontal) se toma de nuevo la referencia
+  addEventListener('orientationchange', () => { gyro.h0 = null; });
 }
 function updateWalk(t, dt) {
   const ease = Math.min(1, 5 * dt);
@@ -2428,6 +2465,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
   const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) B.classList.add('welcome'); }, 1800); } }, 200);
   function enter(withSound) {
+    window.__gyroStart?.();   // el permiso del giroscopio en iPhone tiene que pedirse justo aquí, dentro del toque
     if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
     if (withSound && $('#btnSound').getAttribute('aria-pressed') !== 'true') $('#sound').click();
     setTimeout(() => { if (!B.classList.contains('open')) open('inici', true); }, 900);
