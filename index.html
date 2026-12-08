@@ -63,7 +63,14 @@
      Sin cajas. Al pie, un índice fino siempre visible; la información crece hacia arriba desde él al pasar el ratón
      (se recoge sola al apartarlo; con un clic queda fija). El fondo es un desenfoque progresivo que nace del pie y se
      disuelve hacia arriba, sin bordes. Arriba queda l'Albufera entera. */
-  :root { --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; --serif: 'Instrument Serif', 'Cormorant Garamond', Georgia, serif; --hand: 'Gochi Hand', cursive;
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Light.otf) format('opentype'); font-weight: 300; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-LightCilati.otf) format('opentype'); font-weight: 300; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Regular.otf) format('opentype'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Cilati.otf) format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-Medium.otf) format('opentype'); font-weight: 500; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Swear Display'; src: url(assets/fonts-prueba/SwearDisplayDemo-MediumCilati.otf) format('opentype'); font-weight: 500; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'Quiet Attempt'; src: url(assets/fonts-prueba/QuietAttemptRegular.ttf) format('truetype'); font-display: swap; }
+  :root { --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; --serif: 'Swear Display', 'Instrument Serif', Georgia, serif; --script: 'Quiet Attempt', cursive; --hand: 'Gochi Hand', cursive;
     --pad: clamp(22px, 3.4vw, 56px); --line: rgba(255,255,255,.34); --soft: rgba(255,255,255,.66); --hand-ink: #cfdcff; }
   #ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; font: 400 14.5px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
   #ui button, #ui a { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; text-decoration: none; }
@@ -84,6 +91,7 @@
   #brand img { height: min(29vh, 19vw); width: auto; display: block; filter: drop-shadow(0 3px 18px rgba(0,0,0,.32)); transition: height .9s cubic-bezier(.2,.7,.2,1); }
   body.open #brand img { height: clamp(96px, 13.5vh, 132px); }
   #sound { margin-top: 8px; text-shadow: 0 1px 10px rgba(0,0,0,.4); opacity: .9; } #sound:hover { opacity: 1; }
+  #ui #sound { font: 400 26px/1 var(--script); text-transform: none; letter-spacing: .01em; margin-top: 2px; }   /* en la letra de las iniciales */
 
   /* pie: el índice (siempre) y, encima, la información que se despliega */
   #dock { position: absolute; left: var(--pad); right: var(--pad); bottom: 24px; pointer-events: auto; }
@@ -93,7 +101,7 @@
     opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .3s ease, transform .4s ease, visibility 0s .3s; }
   body.open .sec.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease .15s, transform .8s cubic-bezier(.2,.7,.2,1) .15s; }
   .sec .idx { align-self: start; color: var(--soft); padding-top: .9em; }
-  .disp { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 5.1vw, 86px); line-height: .98; letter-spacing: -.012em; text-wrap: balance; }
+  .disp { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 4.2vw, 70px); line-height: 1.02; letter-spacing: -.01em; text-wrap: balance; }
   .disp em { font-style: italic; }
   .disp .tbd, .tbd { font-style: italic; opacity: .5; }            /* lo que aún está por confirmar: en cursiva y atenuado */
   .disp a { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .45s ease; }
@@ -103,18 +111,28 @@
   .det hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
   .det a { border-bottom: 1px solid var(--line); padding-bottom: 1px; transition: border-color .3s; } .det a:hover { border-color: #fff; }
   .num { font-family: var(--serif); font-size: clamp(52px, 5.4vw, 84px); line-height: .9; letter-spacing: -.02em; }
+  .mono { font-family: var(--script); font-size: clamp(54px, 5.2vw, 88px); word-spacing: -.12em; line-height: .8; letter-spacing: -.02em; white-space: nowrap; display: inline-block; padding: .12em .3em .15em; margin: 0 0 -.15em -.3em;   /* las caídas de la M salen de la caja: el degradado se recorta al relleno, así que se le da aire */
+    background: linear-gradient(100deg, #d9e3b0 10%, #f2c7c2 60%, #e8a6a0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 14px rgba(0,0,0,.25)); }
+  .sec .idx:has(.mono) { padding-top: 0; }
   .hand { font-family: var(--hand); color: var(--hand-ink); text-transform: uppercase; font-size: 17px; line-height: 1.45; letter-spacing: .03em; text-align: justify; text-align-last: left; hyphens: none; max-width: 26em; }   /* justificada: bloque recto a los dos lados, la última línea a la izquierda */
   .hand u { text-underline-offset: 4px; text-decoration-thickness: 1.2px; }
   .hand .sign { display: inline-block; margin-top: 10px; padding: 2px 16px 0; border: 1.4px solid var(--hand-ink); border-radius: 50%; font-size: 15px; transform: rotate(-3deg); }
   .flowers { display: flex; margin: 0 0 4px -6px; } .flowers svg { width: 30px; height: 41px; } .flowers svg:nth-child(2) { margin-top: 8px; }
-  .rows { list-style: none; margin: 0; padding: 0; font-family: var(--serif); font-size: clamp(26px, 2.9vw, 46px); line-height: 1.05; }
+  .rows { list-style: none; margin: 0; padding: 0; font-family: var(--serif); font-size: clamp(22px, 2.4vw, 38px); line-height: 1.05; }
   .rows li { display: grid; grid-template-columns: 3.2ch 1fr; column-gap: .5em; padding: .22em 0; border-top: 1px solid var(--line); } .rows li:last-child { border-bottom: 1px solid var(--line); }
   .map { width: 100%; max-width: 300px; height: auto; display: block; }
   .map text { font: 500 8.5px var(--sans); letter-spacing: .16em; fill: #fff; }
 
   #nav { display: flex; align-items: baseline; gap: clamp(22px, 3.6vw, 60px); border-top: 1px solid var(--line); padding-top: 15px; font-size: 12.5px; }
   #nav button { display: flex; align-items: baseline; gap: 9px; opacity: .9; transition: opacity .3s; text-shadow: 0 1px 10px rgba(0,0,0,.45); white-space: nowrap; }
-  #nav button i { font: italic 400 17px/1 var(--serif); letter-spacing: 0; text-transform: none; opacity: .75; }
+  #nav button i { font: italic 300 17px/1 var(--serif); letter-spacing: .01em; text-transform: none; opacity: .7; position: relative; top: 0; font-feature-settings: 'lnum'; }
+  /* los números, con la caligrafía de las iniciales, pero discretos: pequeños, finos de color y sin destacar sobre el texto */
+  .sec .idx.caps { font: 400 18px/1.1 var(--serif); letter-spacing: .005em; word-spacing: .12em; text-transform: none; }   /* como el menú: Swear y sin mayúsculas */
+  .sec .idx .n { font: italic 300 17px/1 var(--serif); letter-spacing: .01em; text-transform: none; opacity: .7; margin-right: .15em; }
+  .num.script { font-family: var(--script); font-size: clamp(40px, 4vw, 62px); letter-spacing: 0; opacity: .88; }
+  .num.script span[style] { font-family: var(--serif); }
+  #nav button span { font: 400 18px/1 var(--serif); letter-spacing: .005em; word-spacing: .12em; text-transform: none; }
+  #nav { scrollbar-width: none; } #nav::-webkit-scrollbar { display: none; }   /* los nombres del menú, en Swear */
   #nav button:hover, #nav button.on { opacity: 1; }
   #nav button.on span { border-bottom: 1px solid #fff; padding-bottom: 3px; }
   body.open #nav button:not(.on):not(:hover) { opacity: .6; }
@@ -132,7 +150,7 @@
   #welcome .live { display: inline-flex; align-items: center; gap: 9px; color: rgba(255,255,255,.6); margin-bottom: 18px; font-size: 10.5px; }
   #welcome .dot { width: 5px; height: 5px; border-radius: 50%; background: #ff6b5e; box-shadow: 0 0 0 0 rgba(255,107,94,.6); animation: pulse 2.6s infinite; flex: none; }
   @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(255,107,94,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,94,0); } }
-  #welcome h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 4.7vw, 76px); line-height: .98; letter-spacing: -.014em; text-wrap: balance; }
+  #welcome h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: clamp(32px, 3.9vw, 62px); line-height: 1.02; letter-spacing: -.014em; text-wrap: balance; }
   #welcome p { display: none; }
   #welcome .go { display: flex; justify-content: center; align-items: center; gap: 34px; margin-top: 30px; }
   #ui #welGo, #welcome .alt { padding: 0 0 5px; border-radius: 0; background: none; font-size: 11.5px; color: #fff; border-bottom: 1px solid rgba(255,255,255,.55); transition: border-color .3s, opacity .3s; }
@@ -223,18 +241,18 @@
   <div id="dock">
     <div id="panels">
       <section class="sec" data-sec="inici">
-        <div class="idx caps">Marina i Xavi</div>
+        <div class="idx"><div class="mono" aria-label="Marina i Xavi">M X</div></div>
         <h1 class="disp">Ens casem. <em>Divendres 25 de juny de 2027,</em> al Saler, València.</h1>
         <div class="det"><div class="flowers"><svg><use href="#flower"/></svg><svg><use href="#flower"/></svg><svg><use href="#flower"/></svg></div>
           <p class="hand">Ens fa <u>molta il·lusió</u> <u>compartir aquest dia</u> amb tu. Guarda't la data i vine a celebrar amb nosaltres.<br><span class="sign">Marina i Xavi ♡</span></p></div>
       </section>
       <section class="sec" data-sec="quan">
-        <div class="idx caps">01 — Quan</div>
+        <div class="idx caps"><span class="n">01</span> — Quan</div>
         <h2 class="disp">Divendres, 25 de juny de 2027. <span class="tbd">Hora per confirmar.</span></h2>
-        <div class="det"><span class="caps">Falten</span><div class="num"><span id="countDays">—</span> <span style="font-size:.42em;font-style:italic">dies</span></div><hr><p><a id="ics" download="marina-i-xavi.ics" href="#">Afegeix-ho al calendari ↗</a></p></div>
+        <div class="det"><span class="caps">Falten</span><div class="num script"><span id="countDays">—</span> <span style="font-size:.42em;font-style:italic">dies</span></div><hr><p><a id="ics" download="marina-i-xavi.ics" href="#">Afegeix-ho al calendari ↗</a></p></div>
       </section>
       <section class="sec" data-sec="on">
-        <div class="idx caps">02 — On</div>
+        <div class="idx caps"><span class="n">02</span> — On</div>
         <h2 class="disp"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Esgl%C3%A9sia+de+Sant+Josep+del+Saler">Església de Sant Josep del Saler</a>, <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Port+del+Saler+Val%C3%A8ncia"><em>Port del Saler</em></a>, <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Nou+Rac%C3%B3+Albufera+Val%C3%A8ncia">Nou Racó</a>.</h2>
         <div class="det">
           <svg class="map" viewBox="0 0 300 190" role="img" aria-label="Mapa de l'Albufera amb l'església del Saler, el Port del Saler i el Nou Racó">
@@ -248,22 +266,22 @@
         </div>
       </section>
       <section class="sec" data-sec="programa">
-        <div class="idx caps">03 — Programa</div>
+        <div class="idx caps"><span class="n">03</span> — Programa</div>
         <ul class="rows"><li><span class="tbd">—</span><span>Cerimònia a l'església del Saler</span></li><li><span class="tbd">—</span><span class="tbd">Port del Saler</span></li><li><span class="tbd">—</span><span>Celebració al Nou Racó</span></li></ul>
         <div class="det"><span class="caps">El dia</span><p>Les hores arribaran prompte. El que veus en cursiva encara està per confirmar.</p></div>
       </section>
       <section class="sec" data-sec="taula">
-        <div class="idx caps">04 — Taula</div>
+        <div class="idx caps"><span class="n">04</span> — Taula</div>
         <h2 class="disp">Gluten, lactosa, <em>fruits secs,</em> marisc, vegetarià, <em>vegà…</em></h2>
         <div class="det"><span class="caps">Al·lèrgies i intoleràncies</span><p>Volem que tothom menge tranquil. Digues-nos-ho en <a href="#" data-go="confirma">confirmar l'assistència</a>.</p><hr><span class="caps">Menú</span><p class="tbd">Per confirmar.</p></div>
       </section>
       <section class="sec" data-sec="arribar">
-        <div class="idx caps">05 — Com arribar</div>
+        <div class="idx caps"><span class="n">05</span> — Com arribar</div>
         <h2 class="disp">El Saler, a la vora de l'Albufera. <span class="tbd">Transport i allotjament per confirmar.</span></h2>
         <div class="det"><span class="caps">Ruta</span><p><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Esgl%C3%A9sia+de+Sant+Josep+del+Saler">Fins a l'església del Saler ↗</a></p></div>
       </section>
       <section class="sec" data-sec="confirma">
-        <div class="idx caps">06 — Confirma</div>
+        <div class="idx caps"><span class="n">06</span> — Confirma</div>
         <h2 class="disp">Vindràs? <span class="tbd">El formulari arribarà prompte.</span></h2>
         <div class="det"><span class="caps">Assistència</span><p>Ací podràs dir-nos si vens, amb qui, i si tens alguna al·lèrgia.</p><p class="hand" style="font-size:16px">Tenim moltes ganes de veure't!</p></div>
       </section>
