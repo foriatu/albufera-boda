@@ -549,7 +549,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=12';
+import { createSound } from './sound.js?v=13';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=8';
@@ -672,7 +672,7 @@ btnSound.addEventListener('click', async () => {
   const unlock = () => sound.unlock();
   const say = () => { btnSound.setAttribute('aria-pressed', want); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on: want, loading: false } })); };
   const up = (secs = 2) => { clearTimeout(later); if (want) return; want = true; say(); sound.fadeIn(secs); };
-  const down = (secs = 3) => { clearTimeout(later); if (!want) return; want = false; say(); sound.fadeOut(secs); };
+  const down = (secs = 3) => { clearTimeout(later); if (!want) return; want = false; say(); sound.fadeOut(secs, true); };
   window.__ambient = {
     start() {
       if (auto || sound.on) return; auto = true; want = true; say(); sound.fadeIn(1.5);
@@ -711,13 +711,13 @@ function setWeather(mode) {   // 'real' el parte de ahora, 'raso' sin una nube, 
   weatherMode = mode; clearInterval(weatherTimer);
   for (const [b, m] of [[wReal, 'real'], [wClear, 'raso'], [wSun, 'nubes'], [wRain, 'lluvia'], [wStorm, 'tormenta']]) b.setAttribute('aria-pressed', m === mode);
   if (mode === 'real') { wInfo.textContent = 'Consultando…'; setMode(true, false); fetchWeather(); weatherTimer = setInterval(fetchWeather, 600000); return; }
-  wInfo.textContent = ''; windReal = null; coverT = 0.45;
+  wInfo.textContent = ''; windReal = null; coverT = mode === 'nubes' ? 0.92 : 0.45;   // «Núvols»: cielo bien cubierto, con el sol tamizado (antes era el cielo de un día normal y apenas cambiaba)
   rainT = mode === 'lluvia' || mode === 'tormenta' ? 1 : 0; stormT = mode === 'tormenta' ? 1 : 0; bareT = mode === 'raso' ? 1 : 0;
 }
 for (const [b, mode] of [[wReal, 'real'], [wClear, 'raso'], [wSun, 'nubes'], [wRain, 'lluvia'], [wStorm, 'tormenta']]) b.addEventListener('click', () => { setWeather(mode); b.blur(); });
 { // sin indicar nada, se entra con el tiempo real; ?tiempo=lluvia|tormenta|raso|nubes fija otro
   const w = new URLSearchParams(location.search).get('tiempo');
-  if (w === 'lluvia') { setWeather('lluvia'); rain = 1; } else if (w === 'tormenta') { setWeather('tormenta'); rain = 1; storm = 1; } else if (w === 'raso') { setWeather('raso'); bare = 1; } else if (w === 'nubes') setWeather('nubes'); else setWeather('real');
+  if (w === 'lluvia') { setWeather('lluvia'); rain = 1; } else if (w === 'tormenta') { setWeather('tormenta'); rain = 1; storm = 1; } else if (w === 'raso') { setWeather('raso'); bare = 1; } else if (w === 'nubes') { setWeather('nubes'); cover = 0.92; } else setWeather('real');
 }
 const hora = new URLSearchParams(location.search).get('hora');
 if (hora && /^\d{1,2}:\d{2}$/.test(hora)) {
@@ -2577,14 +2577,17 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   addEventListener('unhandledrejection', () => { if (sinLienzo()) respaldo(); });
   setTimeout(() => { if (sinLienzo()) respaldo(); else obre(); }, 25000);
   let tOpen = 0, tClose = 0, hinted = false;
+  let tQuiet = 0;
   function open(name, pin, quiet) {
-    clearTimeout(tClose); if (!quiet) window.__ambient?.out();   // mirar algo del menú apaga el sonido poco a poco
+    clearTimeout(tClose); clearTimeout(tQuiet);
+    // mirar algo del menú apaga el sonido poco a poco: al pulsarlo, o tras 1,5 s leyendo con el ratón encima (cruzarlo de paso no cuenta)
+    if (!quiet) { if (pin) window.__ambient?.out(); else tQuiet = setTimeout(() => { if (B.classList.contains('open')) window.__ambient?.out(); }, 1500); }
     secs.forEach(s => s.classList.toggle('on', s.dataset.sec === name));
     tabs.forEach(b => b.classList.toggle('on', b.dataset.sec === name));
     B.classList.add('open'); if (pin !== undefined) B.classList.toggle('pinned', pin);
   }
   function close() {
-    clearTimeout(tOpen); if (!B.classList.contains('open')) return;
+    clearTimeout(tOpen); clearTimeout(tQuiet); if (!B.classList.contains('open')) return;
     B.classList.remove('open', 'pinned'); tabs.forEach(b => b.classList.remove('on'));
     B.classList.add('ready');
     if (!hinted) { hinted = true; $('#hint').classList.add('show'); setTimeout(() => $('#hint').classList.remove('show'), 8000); }
@@ -2642,7 +2645,9 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // tocar el paisaje lleva a él, y con él vuelve el sonido
   // En el móvil, el navegador solo deja volver a sonar al levantar el dedo (touchend), no al apoyarlo: por eso el ratón usa
   // pointerdown y el dedo touchend. El mismo gesto despierta el audio si el navegador lo tenía en espera.
-  const toca = e => { if (e.target.tagName === 'CANVAS' && !B.classList.contains('welcome')) window.__ambient?.in(); };
+  const PAISAJE_NO = '#nav, #top, #panel, #weather, #welcome, #sound, button, a, input, .sec > *';
+  const toca = e => { if (!B.classList.contains('welcome') && e.target instanceof Element && !e.target.closest(PAISAJE_NO)) window.__ambient?.in(); };
+  addEventListener('keydown', e => { if (/^(Arrow|Key[WASD]$)/.test(e.code) && !B.classList.contains('welcome') && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) window.__ambient?.in(); }, true);   // caminar con el teclado también es recorrer el paisaje
   document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') toca(e); }, true);
   document.addEventListener('touchend', toca, { capture: true, passive: true });
   document.addEventListener('pointerdown', e => { if (B.classList.contains('open') && e.target.tagName === 'CANVAS') close(); }, true);

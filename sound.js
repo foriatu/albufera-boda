@@ -96,10 +96,11 @@ export function createSound(base = 'assets/audio/') {
     // si el navegador lo tenía en espera (todavía nadie había tocado la página), arrancarlo con el primer gesto
     unlock() { if (ctx && on && ctx.state !== 'running') ctx.resume().catch(() => {}); },
     // bajar poco a poco hasta el silencio y apagar
-    fadeOut(secs = 6) {
+    // keep: el audio sigue despierto en silencio, para que vuelva a sonar sin necesitar otro gesto (iPhone y Safari lo exigen tras suspender)
+    fadeOut(secs = 6, keep = false) {
       if (!on || !ctx) return Promise.resolve(false);
       const g = ++gen, t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + secs);
-      return new Promise(res => setTimeout(() => { if (g !== gen) return res(on); on = false; ctx.suspend(); res(false); }, secs * 1000 + 100));   // si entretanto vuelve a subir, no se apaga
+      return new Promise(res => setTimeout(() => { if (g !== gen) return res(on); on = false; if (!keep) ctx.suspend(); res(false); }, secs * 1000 + 100));   // si entretanto vuelve a subir, no se apaga
     },
     // subir poco a poco desde donde esté (también a mitad de un fundido de bajada)
     async fadeIn(secs = 2) {
