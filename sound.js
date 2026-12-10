@@ -93,7 +93,7 @@ export function createSound(base = 'assets/audio/') {
       return on;
     },
     // si el navegador lo tenía en espera (todavía nadie había tocado la página), arrancarlo con el primer gesto
-    unlock() { if (ctx && on && ctx.state !== 'running') ctx.resume(); },
+    unlock() { if (ctx && on && ctx.state !== 'running') ctx.resume().catch(() => {}); },
     // bajar poco a poco hasta el silencio y apagar
     fadeOut(secs = 6) {
       if (!on || !ctx) return Promise.resolve(false);
@@ -105,7 +105,7 @@ export function createSound(base = 'assets/audio/') {
       const g = ++gen;
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* navegador sin audioSession */ }
       if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); loading = load(); }
-      on = true; const r = ctx.resume(); await r; await loading;
+      on = true; try { await ctx.resume(); } catch (e) { /* sin gesto todavía: arrancará con el primer toque (unlock) */ } await loading;
       if (g !== gen) return on;
       const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0.9, t + secs);
       return true;

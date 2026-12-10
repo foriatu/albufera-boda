@@ -549,7 +549,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=10';
+import { createSound } from './sound.js?v=11';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=8';
@@ -2640,7 +2640,11 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   $$('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.go, true); }));
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   // tocar el paisaje lleva a él, y con él vuelve el sonido
-  document.addEventListener('pointerdown', e => { if (e.target.tagName === 'CANVAS' && !B.classList.contains('welcome')) window.__ambient?.in(); }, true);
+  // En el móvil, el navegador solo deja volver a sonar al levantar el dedo (touchend), no al apoyarlo: por eso el ratón usa
+  // pointerdown y el dedo touchend. El mismo gesto despierta el audio si el navegador lo tenía en espera.
+  const toca = e => { if (e.target.tagName === 'CANVAS' && !B.classList.contains('welcome')) window.__ambient?.in(); };
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') toca(e); }, true);
+  document.addEventListener('touchend', toca, { capture: true, passive: true });
   document.addEventListener('pointerdown', e => { if (B.classList.contains('open') && e.target.tagName === 'CANVAS') close(); }, true);
   // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
