@@ -542,7 +542,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=9';
+import { createSound } from './sound.js?v=10';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=8';
@@ -657,21 +657,25 @@ btnSound.addEventListener('click', async () => {
   const on = await sound.toggle(); soundBusy = false;
   btnSound.setAttribute('aria-pressed', on); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on, loading: false } })); btnSound.blur();
 });
-// Bienvenida: el sonido ambiente entra con «Açò no és una foto…» y a los 20 s se va apagando solo hasta quedar en off.
+// Sonido que acompaña a la mirada: entra con la bienvenida («Açò no és una foto…»), se va apagando 5 s después de que
+// aparezca «Ens casem», vuelve al tocar el paisaje para recorrerlo y se apaga otra vez al abrir algo del menú.
+// Si la persona pulsa So · on/off, manda ella y el patrón se acaba.
 // Los navegadores no dejan sonar una página hasta el primer gesto: se deja encendido y arranca en cuanto se toca o se pulsa algo.
-{ let fadeT = 0, auto = false;
+{ let auto = false, want = false, later = 0;
   const unlock = () => sound.unlock();
-  window.__autoAmbient = () => {
-    if (sound.on || auto) return; auto = true;
-    btnSound.click();
-    for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, unlock, { capture: true, passive: true });
-    fadeT = setTimeout(async () => {
-      if (!auto || !sound.on) return;
-      soundBusy = true; const on = await sound.fadeOut(7); soundBusy = false; auto = false;
-      btnSound.setAttribute('aria-pressed', on); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on, loading: false } }));
-    }, 20000);
+  const say = () => { btnSound.setAttribute('aria-pressed', want); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on: want, loading: false } })); };
+  const up = (secs = 2) => { clearTimeout(later); if (want) return; want = true; say(); sound.fadeIn(secs); };
+  const down = (secs = 3) => { clearTimeout(later); if (!want) return; want = false; say(); sound.fadeOut(secs); };
+  window.__ambient = {
+    start() {
+      if (auto || sound.on) return; auto = true; want = true; say(); sound.fadeIn(1.5);
+      for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, unlock, { capture: true, passive: true });
+    },
+    in() { if (auto) up(2); },                                                     // tocar el paisaje para recorrerlo
+    out() { if (auto) down(2.5); },                                                // mirar algo en el menú
+    outIn(ms) { if (!auto) return; clearTimeout(later); later = setTimeout(() => down(3.5), ms); },   // «Ens casem» acaba de aparecer
+    manual() { if (!auto) return false; auto = false; clearTimeout(later); want = !want; say(); want ? sound.fadeIn(0.6) : sound.fadeOut(0.4); return true; },
   };
-  window.__autoAmbientCancel = () => { if (auto) { auto = false; clearTimeout(fadeT); } };   // si la persona toca So, manda ella
 }
 
 // tiempo: despejado o lluvia, con transición suave
@@ -2566,8 +2570,8 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   addEventListener('unhandledrejection', () => { if (sinLienzo()) respaldo(); });
   setTimeout(() => { if (sinLienzo()) respaldo(); else obre(); }, 25000);
   let tOpen = 0, tClose = 0, hinted = false;
-  function open(name, pin) {
-    clearTimeout(tClose);
+  function open(name, pin, quiet) {
+    clearTimeout(tClose); if (!quiet) window.__ambient?.out();   // mirar algo del menú apaga el sonido poco a poco
     secs.forEach(s => s.classList.toggle('on', s.dataset.sec === name));
     tabs.forEach(b => b.classList.toggle('on', b.dataset.sec === name));
     B.classList.add('open'); if (pin !== undefined) B.classList.toggle('pinned', pin);
@@ -2628,17 +2632,18 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   $('#brand').addEventListener('click', () => { open('inici', true); $('#brand').blur(); });
   $$('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); open(a.dataset.go, true); }));
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  // tocar el paisaje lleva a él
+  // tocar el paisaje lleva a él, y con él vuelve el sonido
+  document.addEventListener('pointerdown', e => { if (e.target.tagName === 'CANVAS' && !B.classList.contains('welcome')) window.__ambient?.in(); }, true);
   document.addEventListener('pointerdown', e => { if (B.classList.contains('open') && e.target.tagName === 'CANVAS') close(); }, true);
   // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
   // sin botones en la bienvenida: se entra con un clic en cualquier sitio, o sola a los 10 s
-  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); window.__autoAmbient?.(); setTimeout(() => enter(false, 'inici'), 10000); } }, 1800); } }, 200);
+  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); window.__ambient?.start(); setTimeout(() => enter(false, 'inici'), 10000); } }, 1800); } }, 200);
   function enter(withSound, sec = 'inici') {
     window.__gyroStart?.();   // el permiso del giroscopio en iPhone tiene que pedirse justo aquí, dentro del toque
     if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
     if (withSound && $('#btnSound').getAttribute('aria-pressed') !== 'true') $('#sound').click();
-    setTimeout(() => { if (!B.classList.contains('open')) open(sec, true); }, 900);
+    setTimeout(() => { if (!B.classList.contains('open')) { open(sec, true, true); window.__ambient?.outIn(5000); } }, 900);   // 5 s después de «Ens casem», el sonido se va
   }
   // Vidrio líquido: para cada punto de la nota se calcula cuánto debe «doblar» la imagen de detrás. En el centro, nada (se ve
   // limpio); en una franja junto al canto, cada vez más, mirando hacia dentro, como hace el borde grueso de un cristal.
@@ -2675,7 +2680,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   setInterval(() => { let w = ($('#wInfo').textContent || '').trim(); if (!w || /Consultando|Sin datos/.test(w)) w = ''; w = w.replace(/\s*·\s*viento.*$/, ''); for (const [a, b] of CA) w = w.replace(a, b);
     $('#welLive').textContent = horaAra() + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
   // So · on / off: cambia en el mismo clic; mientras llegan las grabaciones, «on» late suavemente
-  $('#sound').addEventListener('click', () => { window.__autoAmbientCancel?.(); $('#btnSound').click(); $('#sound').blur(); });
+  $('#sound').addEventListener('click', () => { if (!window.__ambient?.manual()) $('#btnSound').click(); $('#sound').blur(); });
   document.addEventListener('sound-state', e => { const s = $('#sound'); s.textContent = e.detail.on ? 'So · on' : 'So · off'; s.classList.toggle('loading', !!e.detail.loading); s.setAttribute('aria-pressed', e.detail.on); });
   // modo disfrute: los controles de la escena, dichos en valenciano
   for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }

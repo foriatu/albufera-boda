@@ -3,7 +3,7 @@
 const R = (a, b) => a + Math.random() * (b - a);
 
 export function createSound(base = 'assets/audio/') {
-  let ctx = null, master = null, on = false, ready = false, loading = null;
+  let ctx = null, master = null, on = false, ready = false, loading = null, gen = 0;
   const buf = {}, norm = {}, loops = {}, env = { day: 1, tw: 0, rain: 0, wind: 0.5 };
   let windGain = null, windFilter = null, nextCall = 0;
 
@@ -81,6 +81,7 @@ export function createSound(base = 'assets/audio/') {
     get on() { return on; },
     get info() { return { state: ctx && ctx.state, ready, loaded: Object.keys(buf), norm: Object.fromEntries(Object.entries(norm).map(([k, v]) => [k, +v.toFixed(2)])), secs: Object.fromEntries(Object.entries(buf).map(([k, b]) => [k, Math.round(b.duration)])) }; },
     async toggle() {
+      gen++;   // anula cualquier fundido en curso
       on = !on;
       if (on) {
         // iPhone: que suene aunque el interruptor de silencio esté puesto (es sonido de la página, como un vídeo)
@@ -96,8 +97,18 @@ export function createSound(base = 'assets/audio/') {
     // bajar poco a poco hasta el silencio y apagar
     fadeOut(secs = 6) {
       if (!on || !ctx) return Promise.resolve(false);
-      const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + secs);
-      return new Promise(res => setTimeout(() => { on = false; ctx.suspend(); res(false); }, secs * 1000 + 100));
+      const g = ++gen, t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + secs);
+      return new Promise(res => setTimeout(() => { if (g !== gen) return res(on); on = false; ctx.suspend(); res(false); }, secs * 1000 + 100));   // si entretanto vuelve a subir, no se apaga
+    },
+    // subir poco a poco desde donde esté (también a mitad de un fundido de bajada)
+    async fadeIn(secs = 2) {
+      const g = ++gen;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* navegador sin audioSession */ }
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); loading = load(); }
+      on = true; const r = ctx.resume(); await r; await loading;
+      if (g !== gen) return on;
+      const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0.9, t + secs);
+      return true;
     },
     // graznido de los patos: cerca y del lado en que están
     duck(k, pos) { if (on && ready) call(k, 0.55, false, Math.max(-0.8, Math.min(0.8, pos.x / 5))); },
