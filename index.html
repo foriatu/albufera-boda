@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marina y Xavi · Albufera</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='32' rx='29' ry='16' fill='none' stroke='%23222' stroke-width='4'/%3E%3Ccircle cx='24' cy='32' r='6' fill='%23222'/%3E%3Ccircle cx='40' cy='32' r='6' fill='%23222'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/invitacio/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/invitacio/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -56,7 +57,7 @@
   #veil.off #veilLogo { animation: veilOut 1s ease forwards; }
   @keyframes veilOut { from { opacity: .92; transform: scale(1); filter: blur(0); } to { opacity: 0; transform: scale(.94); filter: blur(3px); } }
   /* carga: el óvalo de los patos gira como una moneda, se para un momento y vuelve a girar; debajo, una línea fina con lo que falta */
-  #veilLogo { position: absolute; left: 50%; top: 50%; width: 180px; margin: -60px 0 0 -90px; perspective: 700px; opacity: 0; animation: veilIn 1.4s .1s ease forwards; will-change: opacity, transform; }
+  #veilLogo { position: absolute; left: 50%; top: 50%; width: 200px; margin: -28px 0 0 -100px; perspective: 700px; opacity: 0; animation: veilIn 1.4s .1s ease forwards; will-change: opacity, transform; }
   #veilLogo img { display: block; width: 100%; height: auto; animation: coin 4.2s cubic-bezier(.45,0,.25,1) infinite; will-change: transform; filter: drop-shadow(0 0 18px rgba(255,236,210,.18)); }
   @keyframes coin { 0%, 18% { transform: rotateY(0); } 62%, 100% { transform: rotateY(360deg); } }
   @keyframes veilIn { to { opacity: .92; } }
@@ -73,7 +74,8 @@
   @font-face { font-family: 'Swear Display'; src: url(assets/fonts/SwearDisplay-MediumCilati.woff2) format('woff2'); font-weight: 500; font-style: italic; font-display: swap; }
   @font-face { font-family: 'Quiet Attempt'; src: url(assets/fonts/QuietAttemptRegular.woff2) format('woff2'); font-display: swap; }
   :root { --sans: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; --serif: 'Swear Display', 'Instrument Serif', Georgia, serif; --script: 'Quiet Attempt', cursive; --hand: 'Gochi Hand', cursive;
-    --pad: clamp(22px, 3.4vw, 56px); --line: rgba(255,255,255,.34); --soft: rgba(255,255,255,.66); --hand-ink: #cfdcff; }
+    --pad: clamp(22px, 3.4vw, 56px); --line: rgba(255,255,255,.34); --soft: rgba(255,255,255,.66); --hand-ink: #9fcbf0;
+    /* colores de la invitación: azul de la tinta, naranja de los patos, rojo de las flores */ --blau: #4a9ad8; --taronja: #f29a22; --flor: #e8706a; }
   #ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; font: 400 14.5px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
   #ui button, #ui a { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; pointer-events: auto; text-decoration: none; }
   .caps { font-size: 11.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
@@ -124,6 +126,12 @@
   .hand { font-family: var(--hand); color: var(--hand-ink); text-transform: uppercase; font-size: 17px; line-height: 1.45; letter-spacing: .03em; text-align: justify; text-align-last: left; hyphens: none; max-width: 26em; }   /* justificada: bloque recto a los dos lados, la última línea a la izquierda */
   .hand u { text-underline-offset: 4px; text-decoration-thickness: 1.2px; }
   .hand .sign { display: inline-block; margin-top: 10px; padding: 2px 16px 0; border: 1.4px solid var(--hand-ink); border-radius: 50%; font-size: 15px; transform: rotate(-3deg); }
+  /* dibujos de la invitación */
+  .inicials { display: block; width: calc(100% + 8px); max-width: 230px; height: auto; margin: 0 0 -.4em -14px; transform: rotate(-6deg); transform-origin: 30% 70%; filter: drop-shadow(0 6px 22px rgba(0,0,0,.35)); }
+  .sec .idx:has(.inicials) { padding-top: 0; align-self: end; }
+  @media (max-width: 900px) { .inicials { width: 132px; margin: 0 0 -6px -8px; } .flors { width: 88px; } }   /* el monograma se asienta junto al titular, como un sello */
+  .flors { display: block; width: clamp(96px, 8vw, 124px); height: auto; margin: 0 0 6px -4px; filter: drop-shadow(0 3px 12px rgba(0,0,0,.3)); }
+  .segell { display: block; width: 112px; height: auto; margin-top: 18px; opacity: .95; transform: rotate(-3deg); filter: drop-shadow(0 3px 12px rgba(0,0,0,.35)); }
   .flowers { display: flex; margin: 0 0 4px -6px; } .flowers svg { width: 30px; height: 41px; } .flowers svg:nth-child(2) { margin-top: 8px; }
   .rows { list-style: none; margin: 0; padding: 0; font-family: var(--serif); font-size: clamp(22px, 2.4vw, 38px); line-height: 1.05; }
   .rows li { display: grid; grid-template-columns: 3.2ch 1fr; column-gap: .5em; padding: .22em 0; border-top: 1px solid var(--line); } .rows li:last-child { border-bottom: 1px solid var(--line); }
@@ -231,7 +239,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 } }
 </script>
-<link rel="preload" href="assets/logo/logo-carga.webp" as="image">
+<link rel="preload" href="assets/invitacio/patos.webp" as="image">
 </head>
 <body>
 <!-- WEB DE LA BODA: la escena de l'Albufera con la información para los invitados encima.
@@ -272,9 +280,9 @@
   <div id="dock">
     <div id="panels">
       <section class="sec" data-sec="inici">
-        <div class="idx"><div class="mono" aria-label="Marina i Xavi">M X</div></div>
+        <div class="idx"><img class="inicials" src="assets/invitacio/inicials.webp" alt="M &amp; X" width="760" height="463"></div>
         <h1 class="disp">Ens casem. <em>Divendres 25 de juny de 2027,</em> al Saler, València.</h1>
-        <div class="det"><div class="flowers"><svg><use href="#flower"/></svg><svg><use href="#flower"/></svg><svg><use href="#flower"/></svg></div>
+        <div class="det"><img class="flors" src="assets/invitacio/flors.webp" alt="" width="420" height="446">
           <p class="hand">Ens fa <u>molta il·lusió</u> <u>compartir aquest dia</u> amb tu. Guarda't la data i vine a celebrar amb nosaltres.<br><span class="sign">Marina i Xavi ♡</span></p></div>
       </section>
       <section class="sec" data-sec="quan">
@@ -287,11 +295,11 @@
         <h2 class="disp"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Esgl%C3%A9sia+de+Sant+Josep+del+Saler">Església de Sant Josep del Saler</a> → <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Port+del+Saler+Val%C3%A8ncia"><em>Port del Saler</em></a> → <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Nou+Rac%C3%B3+Albufera+Val%C3%A8ncia">Nou Racó</a>.</h2>
         <div class="det">
           <svg class="map" viewBox="0 0 300 190" role="img" aria-label="Mapa de l'Albufera amb l'església del Saler, el Port del Saler i el Nou Racó">
-            <path d="M10 26 C40 14 80 20 116 14 C150 10 176 18 190 30 C198 44 192 58 202 70 C208 92 198 112 192 130 C182 150 160 158 132 160 C96 164 56 162 34 150 C14 138 6 112 8 88 C8 64 2 44 10 26Z" fill="rgba(150,180,255,.22)" stroke="#cfdcff" stroke-width="1"/>
+            <path d="M10 26 C40 14 80 20 116 14 C150 10 176 18 190 30 C198 44 192 58 202 70 C208 92 198 112 192 130 C182 150 160 158 132 160 C96 164 56 162 34 150 C14 138 6 112 8 88 C8 64 2 44 10 26Z" fill="rgba(74,154,216,.2)" stroke="#9fcbf0" stroke-width="1"/>
             <g fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".8"><path d="M286 4 L236 186"/><path d="M264 2 L214 186"/><path d="M204 86 L240 96"/><path d="M194 140 L226 148"/></g>
-            <g style="color:#ffb35c"><use href="#star" x="180" y="122" width="20" height="20"/></g><text x="112" y="150">NOU RACÓ</text>
-            <g style="color:#ff8a80"><use href="#star" x="186" y="56" width="20" height="20"/></g><text x="96" y="58">PORT DEL SALER</text>
-            <g style="color:#ff8a80"><use href="#star" x="222" y="34" width="22" height="22"/></g><text x="216" y="24">ESGLÉSIA</text>
+            <g style="color:var(--taronja)"><use href="#star" x="180" y="122" width="20" height="20"/></g><text x="112" y="150">NOU RACÓ</text>
+            <g style="color:var(--flor)"><use href="#star" x="186" y="56" width="20" height="20"/></g><text x="96" y="58">PORT DEL SALER</text>
+            <g style="color:var(--flor)"><use href="#star" x="222" y="34" width="22" height="22"/></g><text x="216" y="24">ESGLÉSIA</text>
           </svg>
           <p style="margin-top:8px" class="caps">Aquí tens els llocs indicats al mapa ↗</p>
         </div>
@@ -319,7 +327,7 @@
       <section class="sec" data-sec="regals">
         <div class="idx caps"><span class="n">07</span> — Regals</div>
         <h2 class="disp">Gràcies per formar part d'aquest dia</h2>
-        <div class="det"><p>Per a fer-nos arribar el vostre regal, ací trobareu tota la informació. Gràcies de tot cor.</p><hr><span class="caps">Número de compte (IBAN)</span><p class="tbd">Per confirmar.</p></div>
+        <div class="det"><p>Per a fer-nos arribar el vostre regal, ací trobareu tota la informació. Gràcies de tot cor.</p><hr><span class="caps">Número de compte (IBAN)</span><p class="tbd">Per confirmar.</p><img class="segell" src="assets/invitacio/patos.webp" alt="" width="520" height="146"></div>
       </section>
     </div>
     <span id="navMore" aria-hidden="true"><svg viewBox="0 0 22 10"><path d="M1 5h19M16 1l4 4-4 4"/></svg></span>
@@ -336,7 +344,7 @@
   <div id="cur" aria-hidden="true"></div>
   <div id="hint" class="caps">← ↑ ↓ → per a caminar · arrossega per a mirar</div>
 </div>
-<div id="veil" aria-hidden="true"><div id="veilLogo"><img src="assets/logo/logo-carga.webp" alt="" width="360" height="138"></div></div>
+<div id="veil" aria-hidden="true"><div id="veilLogo"><img src="assets/invitacio/patos.webp" alt="" width="520" height="146"></div></div>
 <div id="weather" role="group" aria-label="Tiempo">
   <button id="wReal" aria-pressed="true" title="El tiempo que hace ahora mismo en la Albufera">Tiempo real</button>
   <div id="wInfo" aria-live="polite"></div>
