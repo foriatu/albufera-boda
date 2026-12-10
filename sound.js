@@ -11,6 +11,7 @@ export function createSound(base = 'assets/audio/') {
   // Ahora cada grabación se descomprime a su frecuencia original (32 kHz casi todas), los cantos sueltos en mono
   // (luego se colocan a un lado con el panorama, así que no se nota) y solo cuando hacen falta: al encender, el agua;
   // las ranas al caer la tarde, la lluvia si llueve, los truenos si hay tormenta. Arranca antes y ocupa una fracción.
+  const VOL = 0.62;   // volumen general: de fondo, que acompañe sin molestar (antes 0,9)
   const RATE = { carricero: 48000, pato: 44100, pato2: 48000 };   // el resto está grabado a 32 kHz
   const LOOPS = ['agua', 'lluvia', 'lluvia2', 'ranas', 'charca'];
   const pending = {};
@@ -88,7 +89,7 @@ export function createSound(base = 'assets/audio/') {
         try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* navegador sin audioSession */ }
         if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); loading = load(); }
         await ctx.resume(); await loading;
-        master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.6);
+        master.gain.setTargetAtTime(VOL, ctx.currentTime, 0.6);
       } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => { if (!on) ctx.suspend(); }, 900); }
       return on;
     },
@@ -107,7 +108,7 @@ export function createSound(base = 'assets/audio/') {
       if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); loading = load(); }
       on = true; try { await ctx.resume(); } catch (e) { /* sin gesto todavía: arrancará con el primer toque (unlock) */ } await loading;
       if (g !== gen) return on;
-      const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0.9, t + secs);
+      const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(VOL, t + secs);
       return true;
     },
     // graznido de los patos: cerca y del lado en que están
