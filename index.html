@@ -225,6 +225,11 @@
     #cur { display: none; }
   }
   /* móvil: el menú no cabe; una flechita arriba a la derecha y un deslizamiento lento avisan de que hay más secciones */
+  /* respaldo sin 3D: la foto del atardecer, respirando muy despacio, y la misma web encima */
+  html.nogl body::before { content: ''; position: fixed; inset: -3%; z-index: 0; background: #1b130c url(assets/respaldo-h.webp) center 58% / cover no-repeat; animation: respira 38s ease-in-out infinite alternate; }
+  @media (orientation: portrait) { html.nogl body::before { background-image: url(assets/respaldo-v.webp); background-position: center 40%; } }
+  @keyframes respira { from { transform: scale(1); } to { transform: scale(1.06) translate(-1%, -1%); } }
+  html.nogl canvas, html.nogl #panel, html.nogl #weather, html.nogl #hint, html.nogl #sound { display: none !important; }
   #navMore { display: none; }
   @media (max-width: 900px) {
     #nav { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
@@ -242,6 +247,10 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Gochi+Hand&display=swap" rel="stylesheet">
+<script>
+/* ¿Puede este equipo con el paisaje en 3D? Sin WebGL 2 (iPhone con iOS 14 o anterior, Android muy viejos) se enseña la foto fija del atardecer */
+(function () { var ok = false; try { var c = document.createElement('canvas'), g = c.getContext('webgl2'); ok = !!g; if (g && g.getExtension('WEBGL_lose_context')) g.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} window.__glOK = ok; if (!ok) document.documentElement.classList.add('nogl'); })();
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -533,10 +542,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=8';
+import { createSound } from './sound.js?v=9';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
-import { createMurmuration } from './murmur.js?v=7';
+import { createMurmuration } from './murmur.js?v=8';
 import { createAlbuferenc } from './albuferenc.js?v=3';
 
 // ---------- carga ----------
@@ -706,6 +715,7 @@ if (hora && /^\d{1,2}:\d{2}$/.test(hora)) {
 
 // ---------- render ----------
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const HALF = (() => { const gl = renderer.getContext(); return gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType; })();
 // Resolución nativa de la pantalla (hasta 2x); si el equipo no llega a un ritmo fluido, se baja sola por pasos
 // Móvil o tableta (dedo en vez de ratón): la gráfica es mucho más modesta y la batería cuenta; se dibuja con menos píxeles y con todos los recortes de calidad desde el principio
 const MOBILE = matchMedia('(pointer: coarse)').matches;
@@ -719,6 +729,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;   // las sombras se recalculan a mano, un fotograma de cada dos (ver frame)
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.prepend(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); document.documentElement.classList.add('nogl'); });   // si el móvil se queda sin memoria gráfica, la foto del atardecer en vez de negro
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x8899aa, 0.00028);
@@ -1872,7 +1883,7 @@ const envScene = new THREE.Scene(), envWaterMat = new THREE.MeshBasicMaterial(),
   }
   envScene.add(envPanels);
 }
-const envRT = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const envRT = new THREE.WebGLCubeRenderTarget(128, { type: HALF, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 const envCam = new THREE.CubeCamera(1, 60000, envRT);
 let envNext = 0;
 // El logo de la boda tallado en una pastilla elíptica de cristal macizo: las dos figuras grabadas en ambas caras (el cristal no deja ver la talla de la otra),
@@ -1881,7 +1892,7 @@ const loadImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload
 async function buildLogo() {
   const [hImg, fImg] = await Promise.all([loadImg('assets/logo/logo-height.png'), loadImg('assets/logo/logo-frost.webp')]);
   const hc = document.createElement('canvas'); hc.width = hImg.width; hc.height = hImg.height;
-  const hx = hc.getContext('2d'); hx.drawImage(hImg, 0, 0); const hd = hx.getImageData(0, 0, hc.width, hc.height).data;
+  const hx = hc.getContext('2d', { willReadFrequently: true }); hx.drawImage(hImg, 0, 0); const hd = hx.getImageData(0, 0, hc.width, hc.height).data;
   const height = (u, v) => {   // u, v en [-1, 1] dentro de la caja del óvalo; bilineal
     const fx = (u * 0.5 + 0.5) * (hc.width - 1), fy = (0.5 - v * 0.5) * (hc.height - 1);
     const x0 = Math.max(0, Math.min(hc.width - 2, Math.floor(fx))), y0 = Math.max(0, Math.min(hc.height - 2, Math.floor(fy))), tx = fx - x0, ty = fy - y0;
@@ -1911,11 +1922,11 @@ async function buildLogo() {
   };
   // esmerilado: donde el dibujo tiene puntos, el cristal se vuelve mate (el mapa multiplica la rugosidad)
   const fc = document.createElement('canvas'); fc.width = fImg.width; fc.height = fImg.height;
-  const fx = fc.getContext('2d'); fx.drawImage(fImg, 0, 0);
+  const fx = fc.getContext('2d', { willReadFrequently: true }); fx.drawImage(fImg, 0, 0);
   // canal R: transmisión (los puntos dejan pasar menos luz y se ven blanco lechoso); canal G: rugosidad (los puntos, mates)
   const fd = fx.getImageData(0, 0, fc.width, fc.height);
   // las figuras se rellenan con un velo esmerilado según la densidad del punteado, y los puntos encima, más blancos aún
-  const dc = document.createElement('canvas'); dc.width = fc.width; dc.height = fc.height; const dx = dc.getContext('2d'); dx.drawImage(hImg, 0, 0, dc.width, dc.height);
+  const dc = document.createElement('canvas'); dc.width = fc.width; dc.height = fc.height; const dx = dc.getContext('2d', { willReadFrequently: true }); dx.drawImage(hImg, 0, 0, dc.width, dc.height);
   const dd = dx.getImageData(0, 0, dc.width, dc.height).data;
   for (let i = 0; i < fd.data.length; i += 4) { const k = Math.max(fd.data[i] / 255, 0.62 * dd[i] / 255); fd.data[i] = 255 - 240 * k; fd.data[i + 1] = 8 + 160 * k; fd.data[i + 2] = 0; fd.data[i + 3] = 255; }
   fx.putImageData(fd, 0, 0);
@@ -1966,7 +1977,7 @@ function updatePlaque(t) {
 class SceneMSAAPass {
   constructor(scene, camera) {
     this.scene = scene; this.camera = camera; this.enabled = true; this.needsSwap = false; this.clear = true; this.renderToScreen = false;
-    this.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    this.rt = new THREE.WebGLRenderTarget(1, 1, { type: HALF, samples: 4 });
     this.copy = new ShaderPass(CopyShader);
   }
   setSize(w, h) { this.rt.setSize(w, h); }
@@ -1976,7 +1987,7 @@ class SceneMSAAPass {
   }
   dispose() { this.rt.dispose(); this.copy.dispose(); }
 }
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: HALF }));
 composer.setPixelRatio(renderer.getPixelRatio());
 const scenePass = new SceneMSAAPass(scene, camera);
 composer.addPass(scenePass);
@@ -2107,9 +2118,18 @@ const QUALITY = [
   { scene: true, apply() { scene.traverse(o => { if (o.isInstancedMesh && /grass_medium_01/.test(o.material?.name || '') && o.count > 1000) o.layers.set(NO_MIRROR); }); } },   // el carrizo de los lados deja de reflejarse
 ];
 let shadowEvery = 2, shadowTick = 0;
+// Últimos recursos, solo si con todo lo anterior y la resolución normal sigue sin llegar a 30 fps (móviles viejos):
+// detalles que en una pantalla pequeña apenas se ven, antes que dejar que la escena vaya a tirones.
+let mirrorScale = MOBILE ? 0.6 : 0.75;
+const FLOOR = MOBILE ? 0.8 : 1;   // en el móvil se puede dibujar un poco por debajo de la resolución normal; el grano de película lo disimula
+const LAST = [
+  { apply() { mirrorScale *= 0.7; mirrorSize(); } },                                        // el reflejo del agua, algo más blando
+  { apply() { shadowEvery = 6; } },                                                         // las sombras se mueven despacio: basta con rehacerlas menos
+  { apply() { murmur.mesh.count = Math.round(murmur.mesh.count * 0.65); } },                // la bandada, con algo menos de pájaros
+];
 // en el móvil se aplican todos de entrada (los que recorren la escena se repiten sin daño, por las plantas que llegan tarde)
 function lighten() { for (const q of QUALITY) if (!q.done || q.scene) { q.done = true; q.apply(); } }
-function mirrorSize() { const w = Math.min(MOBILE ? 900 : 1600, Math.round(innerWidth * pixelRatio * (MOBILE ? 0.6 : 0.75))), h = Math.round(w * innerHeight / innerWidth); water.renderTarget.setSize(w, h); }
+function mirrorSize() { const w = Math.min(MOBILE ? 900 : 1600, Math.round(innerWidth * pixelRatio * mirrorScale)), h = Math.round(w * innerHeight / innerWidth); water.renderTarget.setSize(w, h); }
 mirrorSize();
 function watchPerformance() {
   perf.frames++;
@@ -2123,6 +2143,11 @@ function watchPerformance() {
     const step = QUALITY.find(q => !q.done);
     if (step) { step.done = true; step.apply(); perf.settle = now + 3000; }
     else if (pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio); mirrorSize(); perf.settle = now + 4000; }
+    else if (perf.fps < 30) {
+      const last = LAST.find(q => !q.done);
+      if (last) { last.done = true; last.apply(); perf.settle = now + 3000; }
+      else if (pixelRatio > FLOOR) { pixelRatio = Math.max(FLOOR, pixelRatio - 0.1); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio); mirrorSize(); perf.settle = now + 4000; }
+    }
   } else if (now > perf.settle && perf.fps > 57 && !document.hidden && pixelRatio < maxRatio() && !QUALITY.some(q => q.done)) {
     // va sobrado: se gana nitidez poco a poco, hasta el máximo
     pixelRatio = Math.min(maxRatio(), pixelRatio + 0.25); renderer.setPixelRatio(pixelRatio); composer.setPixelRatio(pixelRatio); mirrorSize(); perf.settle = now + 5000;
@@ -2529,6 +2554,17 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const secs = $$('.sec'), tabs = $$('#nav button[data-sec]'), B = document.body;
+  // Red de seguridad: pase lo que pase con el 3D, la web se abre. Sin WebGL 2, si el paisaje falla al arrancar
+  // o si tarda demasiado, se retira el velo de carga y la información funciona igual (sobre la foto del atardecer).
+  const horaFmt = new Intl.DateTimeFormat('ca', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hour12: false });
+  const horaAra = () => { const c = $('#clock').textContent; return /\d/.test(c) ? c : horaFmt.format(new Date()); };
+  const obre = () => { const v = $('#veil'); if (v && !v.classList.contains('off')) { v.classList.add('off'); setTimeout(() => v.parentNode && v.parentNode.removeChild(v), 3400); } };
+  const respaldo = () => { document.documentElement.classList.add('nogl'); obre(); };
+  if (!window.__glOK) setTimeout(obre, 900);
+  const sinLienzo = () => !document.querySelector('body > canvas');   // el 3D ni siquiera llegó a crear su lienzo
+  addEventListener('error', () => { if (sinLienzo()) respaldo(); });
+  addEventListener('unhandledrejection', () => { if (sinLienzo()) respaldo(); });
+  setTimeout(() => { if (sinLienzo()) respaldo(); else obre(); }, 25000);
   let tOpen = 0, tClose = 0, hinted = false;
   function open(name, pin) {
     clearTimeout(tClose);
@@ -2637,7 +2673,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // la línea «en directe»: la hora y el tiempo reales, leídos de la propia escena y dichos en valenciano
   const CA = [['pocas nubes', 'pocs núvols'], ['despejado', 'cel serè'], ['cubierto', 'cel cobert'], ['nubes', 'núvols'], ['lluvia', 'pluja'], ['tormenta', 'tempesta'], ['viento', 'vent']];
   setInterval(() => { let w = ($('#wInfo').textContent || '').trim(); if (!w || /Consultando|Sin datos/.test(w)) w = ''; w = w.replace(/\s*·\s*viento.*$/, ''); for (const [a, b] of CA) w = w.replace(a, b);
-    $('#welLive').textContent = $('#clock').textContent + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
+    $('#welLive').textContent = horaAra() + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
   // So · on / off: cambia en el mismo clic; mientras llegan las grabaciones, «on» late suavemente
   $('#sound').addEventListener('click', () => { window.__autoAmbientCancel?.(); $('#btnSound').click(); $('#sound').blur(); });
   document.addEventListener('sound-state', e => { const s = $('#sound'); s.textContent = e.detail.on ? 'So · on' : 'So · off'; s.classList.toggle('loading', !!e.detail.loading); s.setAttribute('aria-pressed', e.detail.on); });

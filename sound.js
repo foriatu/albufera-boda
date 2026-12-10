@@ -1,24 +1,50 @@
 // Sonido ambiente: grabaciones reales mezcladas según la hora, el viento y la lluvia.
 // Nada suena hasta que la persona lo enciende (los navegadores no permiten audio sin un gesto).
 const R = (a, b) => a + Math.random() * (b - a);
-const FILES = ['agua', 'lluvia', 'lluvia2', 'ranas', 'charca', 'carricero', 'garza', 'gaviota', 'charran', 'cormoran', 'trueno1', 'trueno2', 'trueno3', 'pato', 'pato2'];
 
 export function createSound(base = 'assets/audio/') {
   let ctx = null, master = null, on = false, ready = false, loading = null;
   const buf = {}, norm = {}, loops = {}, env = { day: 1, tw: 0, rain: 0, wind: 0.5 };
   let windGain = null, windFilter = null, nextCall = 0;
 
-  async function load() {
-    await Promise.all(FILES.map(async k => {
+  // Memoria: diez minutos de grabaciones descomprimidas pasaban de 200 MB y un móvil viejo cerraba la pestaña.
+  // Ahora cada grabación se descomprime a su frecuencia original (32 kHz casi todas), los cantos sueltos en mono
+  // (luego se colocan a un lado con el panorama, así que no se nota) y solo cuando hacen falta: al encender, el agua;
+  // las ranas al caer la tarde, la lluvia si llueve, los truenos si hay tormenta. Arranca antes y ocupa una fracción.
+  const RATE = { carricero: 48000, pato: 44100, pato2: 48000 };   // el resto está grabado a 32 kHz
+  const LOOPS = ['agua', 'lluvia', 'lluvia2', 'ranas', 'charca'];
+  const pending = {};
+  const decodeAt = (ab, rate) => {
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const viaCtx = data => new Promise((res, rej) => ctx.decodeAudioData(data, res, rej));
+    if (!O) return viaCtx(ab);
+    let oc; try { oc = new O(1, 1, rate); } catch (e) { return viaCtx(ab); }
+    const copy = ab.slice(0);   // por si hay que reintentar con el contexto normal (Safari antiguo)
+    return new Promise((res, rej) => oc.decodeAudioData(ab, res, rej)).catch(() => viaCtx(copy));
+  };
+  const toMono = b => {
+    if (b.numberOfChannels === 1) return b;
+    const m = ctx.createBuffer(1, b.length, b.sampleRate), d = m.getChannelData(0), l = b.getChannelData(0), r = b.getChannelData(1);
+    for (let i = 0; i < d.length; i++) d[i] = (l[i] + r[i]) * 0.5;
+    return m;
+  };
+  function need(k) {
+    if (pending[k]) return pending[k];
+    return pending[k] = (async () => {
       try {
-        const b = await ctx.decodeAudioData(await (await fetch(base + k + '.m4a')).arrayBuffer());
+        let b = await decodeAt(await (await fetch(base + k + '.m4a')).arrayBuffer(), RATE[k] || 32000);
+        if (!LOOPS.includes(k)) b = toMono(b);
         // cada grabación viene a un volumen distinto: se igualan por su energía media
-        const d = b.getChannelData(0); let s = 0, n = 0;
-        let pk = 0; for (let i = 0; i < d.length; i += 23) { s += d[i] * d[i]; n++; pk = Math.max(pk, Math.abs(d[i])); }
-        buf[k] = b; norm[k] = Math.min(6, Math.max(0.15, 0.05 / Math.max(1e-4, Math.sqrt(s / n))));
+        const d = b.getChannelData(0); let s = 0, n = 0, pk = 0;
+        for (let i = 0; i < d.length; i += 23) { s += d[i] * d[i]; n++; pk = Math.max(pk, Math.abs(d[i])); }
+        norm[k] = Math.min(6, Math.max(0.15, 0.05 / Math.max(1e-4, Math.sqrt(s / n))));
         if (k.startsWith('trueno')) norm[k] = Math.min(4, 0.85 / Math.max(0.05, pk));   // los truenos se igualan por su pico, no por la media
+        buf[k] = b;
+        if (LOOPS.includes(k)) { const g = ctx.createGain(); g.gain.value = 0; g.connect(master); loops[k] = { g, next: 0 }; }
       } catch (e) { console.warn('sonido no disponible:', k, e); }
-    }));
+    })();
+  }
+  async function load() {
     // viento: ruido filtrado, que es lo que es el viento en las cañas
     const nb = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate), nd = nb.getChannelData(0);
     let last = 0; for (let i = 0; i < nd.length; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; nd[i] = last * 6; }
@@ -26,7 +52,7 @@ export function createSound(base = 'assets/audio/') {
     windFilter = ctx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 600; windFilter.Q.value = 0.6;
     windGain = ctx.createGain(); windGain.gain.value = 0;
     src.connect(windFilter).connect(windGain).connect(master); src.start();
-    for (const k of ['agua', 'lluvia', 'lluvia2', 'ranas', 'charca']) if (buf[k]) { const g = ctx.createGain(); g.gain.value = 0; g.connect(master); loops[k] = { g, next: 0 }; }
+    await need('agua');   // con el agua ya suena; lo demás llega solo cuando toca
     ready = true;
   }
   // bucle con fundido cruzado: cada pasada entra mientras la anterior se apaga, sin corte audible
@@ -41,7 +67,7 @@ export function createSound(base = 'assets/audio/') {
   }
   // un canto suelto: un trozo de la grabación, colocado a un lado y más o menos lejos
   function call(k, vol, far, panAt) {
-    const b = buf[k]; if (!b) return;
+    const b = buf[k]; if (!b) { need(k); return; }
     const len = Math.min(b.duration, R(2.5, 7)), off = R(0, Math.max(0, b.duration - len)), t0 = ctx.currentTime + 0.05;
     const s = ctx.createBufferSource(), e = ctx.createGain(), pan = ctx.createStereoPanner(), lp = ctx.createBiquadFilter();
     s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = far ? R(2200, 4000) : R(6000, 12000); pan.pan.value = panAt ?? R(-0.8, 0.8);
@@ -74,11 +100,11 @@ export function createSound(base = 'assets/audio/') {
       return new Promise(res => setTimeout(() => { on = false; ctx.suspend(); res(false); }, secs * 1000 + 100));
     },
     // graznido de los patos: cerca y del lado en que están
-    duck(k, pos) { if (on && ready && buf[k]) call(k, 0.55, false, Math.max(-0.8, Math.min(0.8, pos.x / 5))); },
+    duck(k, pos) { if (on && ready) call(k, 0.55, false, Math.max(-0.8, Math.min(0.8, pos.x / 5))); },
     // trueno: llega `delay` segundos después del rayo; cuanto más lejos, más sordo y flojo
     thunder(delay, dist) {
       if (!on || !ready) return;
-      const ks = ['trueno1', 'trueno2', 'trueno3'].filter(k => buf[k]); if (!ks.length) return;
+      const ks = ['trueno1', 'trueno2', 'trueno3'].filter(k => buf[k]); if (!ks.length) { need('trueno1'); need('trueno2'); need('trueno3'); return; }
       const k = ks[Math.floor(Math.random() * ks.length)], b = buf[k], far = Math.min(1, Math.max(0, (dist - 450) / 1050));
       const t0 = ctx.currentTime + delay, len = Math.min(b.duration, 16), v = norm[k] * (0.95 - 0.55 * far);
       const s = ctx.createBufferSource(), e = ctx.createGain(), pan = ctx.createStereoPanner(), lp = ctx.createBiquadFilter();
@@ -90,6 +116,8 @@ export function createSound(base = 'assets/audio/') {
     update(t, day, tw, rain, wind, storm = 0) {
       if (!on || !ready) return;
       const dry = 1 - rain, night = 1 - day;
+      // se piden las grabaciones que la escena va a necesitar (cada una, una sola vez)
+      need('charca'); if (night + tw > 0.05) need('ranas'); if (rain > 0.02) { need('lluvia'); need('lluvia2'); } if (storm > 0.05) { need('trueno1'); need('trueno2'); need('trueno3'); }
       for (const k in loops) feedLoop(k);
       ramp(loops.agua.g.gain, (0.30 + 0.30 * wind + 0.05 * rain + 0.20 * storm) * norm.agua);
       if (loops.lluvia) ramp(loops.lluvia.g.gain, rain * 1.1 * norm.lluvia);
