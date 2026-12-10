@@ -147,7 +147,7 @@
   .num.script { font-family: var(--script); font-size: clamp(40px, 4vw, 62px); letter-spacing: 0; opacity: .88; }
   .num.script span[style] { font-family: var(--serif); }
   #nav button span { font: 400 20.7px/1 var(--serif); letter-spacing: .005em; word-spacing: .12em; text-transform: none; }
-  #nav { scrollbar-width: none; } #nav::-webkit-scrollbar { display: none; }   /* los nombres del menú, en Swear */
+  #nav { scrollbar-width: none; overflow-x: auto; } #nav::-webkit-scrollbar { display: none; }   /* los nombres del menú, en Swear */
   #nav button:hover, #nav button.on { opacity: 1; }
   #nav button span { padding-bottom: 4px; background: linear-gradient(#fff, #fff) no-repeat 0 100% / 0 1px; transition: background-size .55s cubic-bezier(.2,.7,.2,1); }
   #nav button.on span { background-size: 100% 1px; }   /* el subrayado se dibuja en vez de saltar */
@@ -2535,6 +2535,18 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
       if (!stop) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick); mark(); addEventListener('resize', mark);
+    // con ratón: acercarlo a un extremo del menú lo desplaza hacia ese lado, más deprisa cuanto más cerca del borde
+    let v = 0, run = false;
+    const edge = () => { if (!v) { run = false; return; } nav.scrollLeft += v; mark(); requestAnimationFrame(edge); };
+    nav.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || nav.scrollWidth - nav.clientWidth < 4) return;
+      stop = true;
+      const r = nav.getBoundingClientRect(), zone = Math.min(140, r.width * .22), x = e.clientX - r.left;
+      const k = x < zone ? -(1 - x / zone) : x > r.width - zone ? 1 - (r.width - x) / zone : 0;
+      v = Math.sign(k) * (0.6 + 9 * k * k);   // suave al entrar en la zona, rápido pegado al borde
+      if (v && !run) { run = true; requestAnimationFrame(edge); }
+    });
+    nav.addEventListener('pointerleave', () => { v = 0; });
   }
   // un clic en el paisaje (fuera del menú y de los textos) lo recoge todo y deja solo la contemplación; arrastrar para mirar no cuenta
   { let down = null;
