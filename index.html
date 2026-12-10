@@ -2569,7 +2569,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
   // sin botones en la bienvenida: se entra con un clic en cualquier sitio, o sola a los 10 s
-  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); setTimeout(() => enter(false, 'quan'), 10000); } }, 1800); } }, 200);
+  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); setTimeout(() => enter(false, 'inici'), 10000); } }, 1800); } }, 200);
   function enter(withSound, sec = 'inici') {
     window.__gyroStart?.();   // el permiso del giroscopio en iPhone tiene que pedirse justo aquí, dentro del toque
     if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
@@ -2604,7 +2604,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
     addEventListener('pointerdown', e => { d0 = { x: e.clientX, y: e.clientY }; }, true);
     addEventListener('pointerup', e => { const d = d0; d0 = null;
       if (!d || !B.classList.contains('welcome') || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || e.target.closest('button, a, input')) return;
-      enter(false, 'quan'); }, true); }
+      enter(false, 'inici'); }, true); }
   addEventListener('keydown', e => { if (B.classList.contains('welcome') && (e.key === 'Enter' || e.key === 'Escape')) enter(false); });
   // la línea «en directe»: la hora y el tiempo reales, leídos de la propia escena y dichos en valenciano
   const CA = [['pocas nubes', 'pocs núvols'], ['despejado', 'cel serè'], ['cubierto', 'cel cobert'], ['nubes', 'núvols'], ['lluvia', 'pluja'], ['tormenta', 'tempesta'], ['viento', 'vent']];
