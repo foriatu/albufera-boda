@@ -211,7 +211,8 @@
   body #weather button::before { content: attr(aria-label); position: absolute; right: 40px; top: 50%; transform: translate(6px, -50%); white-space: nowrap; font: 500 10.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
   body #weather button:hover::before { opacity: .9; transform: translate(0, -50%); }
   body.open #weather, body.welcome #weather, body:not(.ready) #weather { transform: translate(10px, -50%); }
-  @media (max-width: 900px) { #panel, #weather { display: none; } }
+  @media (max-width: 900px) and (pointer: coarse) { #panel, #weather { display: none; } }   /* solo en móvil: en una ventana estrecha de ordenador siguen la hora y el tiempo */
+  @media (max-width: 900px) and (hover: hover) and (pointer: fine) { #panel { width: max(300px, 52vw); } }
   @media (hover: hover) and (pointer: fine) {
     /* cursor nativo del sistema con el pato: lo mueve el propio ordenador, a la velocidad normal del ratón,
        vaya como vaya la escena (el de antes era un dibujo de la página y solo avanzaba al ritmo de los fotogramas) */
