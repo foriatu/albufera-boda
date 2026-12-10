@@ -134,7 +134,7 @@
   /* las flores de la invitación, grandes y cortadas por el borde derecho, como en una portada: entran desde fuera del encuadre */
   .sec .florsBig { position: absolute; right: calc(-1 * var(--pad) - 12vw); bottom: calc(100% - 14px); height: clamp(300px, 54vh, 560px); width: auto; max-width: none; pointer-events: none; z-index: -1;
     rotate: -9deg; transform-origin: 100% 100%; filter: drop-shadow(0 10px 40px rgba(0,0,0,.35)); }
-  @media (max-width: 900px) { .sec .florsBig { height: 40vh; right: calc(-1 * var(--pad) - 36vw); bottom: calc(100% - 24px); } }   /* el monograma se asienta junto al titular, como un sello */
+  @media (max-width: 900px) { .sec .florsBig { height: 40vh; right: calc(-1 * var(--pad) - 30vw); bottom: 34px; opacity: .8; } }   /* móvil: detrás del texto, asomando por la derecha */   /* el monograma se asienta junto al titular, como un sello */
   .flors { display: block; width: clamp(96px, 8vw, 124px); height: auto; margin: 0 0 6px -4px; filter: drop-shadow(0 3px 12px rgba(0,0,0,.3)); }
   .segell { display: block; width: 112px; height: auto; margin-top: 18px; opacity: .95; transform: rotate(-3deg); filter: drop-shadow(0 3px 12px rgba(0,0,0,.35)); }
   .flowers { display: flex; margin: 0 0 4px -6px; } .flowers svg { width: 30px; height: 41px; } .flowers svg:nth-child(2) { margin-top: 8px; }
