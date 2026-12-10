@@ -127,9 +127,9 @@
   .hand u { text-underline-offset: 4px; text-decoration-thickness: 1.2px; }
   .hand .sign { display: inline-block; margin-top: 10px; padding: 2px 16px 0; border: 1.4px solid var(--hand-ink); border-radius: 50%; font-size: 15px; transform: rotate(-3deg); }
   /* dibujos de la invitación */
-  .inicials { display: block; width: calc(100% + 8px); max-width: 230px; height: auto; margin: 0 0 -.4em -14px; transform: rotate(-6deg); transform-origin: 30% 70%; filter: drop-shadow(0 6px 22px rgba(0,0,0,.35)); }
+  .inicials { display: block; width: clamp(104px, 9vw, 150px); max-width: none; height: auto; margin: 0 0 -.4em -14px; transform: rotate(-6deg); transform-origin: 30% 70%; filter: drop-shadow(0 6px 22px rgba(0,0,0,.35)); }
   .sec .idx:has(.inicials) { padding-top: 0; align-self: end; }
-  @media (max-width: 900px) { .inicials { width: 132px; margin: 0 0 -6px -8px; } .flors { width: 88px; } }
+  @media (max-width: 900px) { .inicials { width: 108px; margin: 0 0 -4px -6px; } .flors { width: 88px; } }
   /* las flores de la invitación, grandes y cortadas por el borde derecho, como en una portada: entran desde fuera del encuadre */
   .sec .florsBig { position: absolute; right: calc(-1 * var(--pad) - 12vw); bottom: calc(100% - 14px); height: clamp(300px, 54vh, 560px); width: auto; max-width: none; pointer-events: none; z-index: -1;
     rotate: -9deg; transform-origin: 100% 100%; filter: drop-shadow(0 10px 40px rgba(0,0,0,.35)); }
@@ -288,7 +288,7 @@
   <div id="dock">
     <div id="panels">
       <section class="sec" data-sec="inici">
-        <div class="idx"><div class="mono" aria-label="Marina i Xavi">M X</div></div>
+        <div class="idx"><img class="inicials" src="assets/invitacio/inicials.webp" alt="M &amp; X" width="760" height="463"></div>
         <h1 class="disp">Ens casem. <em>Divendres 25 de juny de 2027,</em> al Saler, València.</h1>
         <div class="det">
           <p class="hand">Ens fa <u>molta il·lusió</u> <u>compartir aquest dia</u> amb tu. Guarda't la data i vine a celebrar amb nosaltres.<br><span class="sign">Marina i Xavi ♡</span></p></div>
