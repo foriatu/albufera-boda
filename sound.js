@@ -65,6 +65,14 @@ export function createSound(base = 'assets/audio/') {
       } else if (ctx) { master.gain.setTargetAtTime(0, ctx.currentTime, 0.25); setTimeout(() => { if (!on) ctx.suspend(); }, 900); }
       return on;
     },
+    // si el navegador lo tenía en espera (todavía nadie había tocado la página), arrancarlo con el primer gesto
+    unlock() { if (ctx && on && ctx.state !== 'running') ctx.resume(); },
+    // bajar poco a poco hasta el silencio y apagar
+    fadeOut(secs = 6) {
+      if (!on || !ctx) return Promise.resolve(false);
+      const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + secs);
+      return new Promise(res => setTimeout(() => { on = false; ctx.suspend(); res(false); }, secs * 1000 + 100));
+    },
     // graznido de los patos: cerca y del lado en que están
     duck(k, pos) { if (on && ready && buf[k]) call(k, 0.55, false, Math.max(-0.8, Math.min(0.8, pos.x / 5))); },
     // trueno: llega `delay` segundos después del rayo; cuanto más lejos, más sordo y flojo

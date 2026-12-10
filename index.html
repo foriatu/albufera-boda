@@ -533,7 +533,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=7';
+import { createSound } from './sound.js?v=8';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=7';
@@ -648,6 +648,22 @@ btnSound.addEventListener('click', async () => {
   const on = await sound.toggle(); soundBusy = false;
   btnSound.setAttribute('aria-pressed', on); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on, loading: false } })); btnSound.blur();
 });
+// Bienvenida: el sonido ambiente entra con «Açò no és una foto…» y a los 20 s se va apagando solo hasta quedar en off.
+// Los navegadores no dejan sonar una página hasta el primer gesto: se deja encendido y arranca en cuanto se toca o se pulsa algo.
+{ let fadeT = 0, auto = false;
+  const unlock = () => sound.unlock();
+  window.__autoAmbient = () => {
+    if (sound.on || auto) return; auto = true;
+    btnSound.click();
+    for (const t of ['pointerdown', 'keydown', 'touchend']) addEventListener(t, unlock, { capture: true, passive: true });
+    fadeT = setTimeout(async () => {
+      if (!auto || !sound.on) return;
+      soundBusy = true; const on = await sound.fadeOut(7); soundBusy = false; auto = false;
+      btnSound.setAttribute('aria-pressed', on); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on, loading: false } }));
+    }, 20000);
+  };
+  window.__autoAmbientCancel = () => { if (auto) { auto = false; clearTimeout(fadeT); } };   // si la persona toca So, manda ella
+}
 
 // tiempo: despejado o lluvia, con transición suave
 let rainT = 0, rain = 0, bareT = 0, bare = 0, stormT = 0, storm = 0;   // lluvia y cielo raso, de 0 a 1
@@ -2581,7 +2597,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   // lo primero que se ve es l'Albufera; un momento después sube «Ens casem»
   // y enseguida la bienvenida, que explica qué se está viendo; al entrar, deja paso a «Ens casem»
   // sin botones en la bienvenida: se entra con un clic en cualquier sitio, o sola a los 10 s
-  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); setTimeout(() => enter(false, 'inici'), 10000); } }, 1800); } }, 200);
+  const arrive = setInterval(() => { const v = document.getElementById('veil'); if (!v || v.classList.contains('off')) { clearInterval(arrive); setTimeout(() => { if (!hinted && !B.classList.contains('open')) { B.classList.add('welcome'); window.__autoAmbient?.(); setTimeout(() => enter(false, 'inici'), 10000); } }, 1800); } }, 200);
   function enter(withSound, sec = 'inici') {
     window.__gyroStart?.();   // el permiso del giroscopio en iPhone tiene que pedirse justo aquí, dentro del toque
     if (!B.classList.contains('welcome')) return; B.classList.remove('welcome');
@@ -2623,7 +2639,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   setInterval(() => { let w = ($('#wInfo').textContent || '').trim(); if (!w || /Consultando|Sin datos/.test(w)) w = ''; w = w.replace(/\s*·\s*viento.*$/, ''); for (const [a, b] of CA) w = w.replace(a, b);
     $('#welLive').textContent = $('#clock').textContent + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
   // So · on / off: cambia en el mismo clic; mientras llegan las grabaciones, «on» late suavemente
-  $('#sound').addEventListener('click', () => { $('#btnSound').click(); $('#sound').blur(); });
+  $('#sound').addEventListener('click', () => { window.__autoAmbientCancel?.(); $('#btnSound').click(); $('#sound').blur(); });
   document.addEventListener('sound-state', e => { const s = $('#sound'); s.textContent = e.detail.on ? 'So · on' : 'So · off'; s.classList.toggle('loading', !!e.detail.loading); s.setAttribute('aria-pressed', e.detail.on); });
   // modo disfrute: los controles de la escena, dichos en valenciano
   for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }
