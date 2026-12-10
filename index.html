@@ -190,7 +190,13 @@
   #panel { left: var(--pad); right: auto; bottom: 84px; transform: none; width: min(560px, 44vw); padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none;
     display: flex; align-items: flex-start; gap: 22px; color: #fff; font: 500 11.5px/1 var(--sans); opacity: .9; z-index: 6; transition: opacity .6s ease, transform .6s ease; text-shadow: 0 1px 10px rgba(0,0,0,.45); }
   #tools { margin: 0; gap: 18px; color: #fff; flex: none; padding-top: 1px; }
-  #tools > :nth-child(n+3) { display: none; }                      /* sonido y pantalla completa ya están en otra parte */
+  #tools { display: none !important; }                             /* «Ara» vive junto al icono del tiempo real; sonido y pantalla completa ya están en otra parte */
+  /* «Ara» a la izquierda del icono del tiempo real: los dos devuelven la escena al momento de ahora */
+  body #weather #btnNow { position: absolute; right: 42px; top: 17px; transform: translateY(-50%); width: auto; height: auto; display: block; padding: 4px 0 3px; border: 0; border-bottom: 1px solid transparent;
+    font: 500 11px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: #fff; opacity: .55; filter: drop-shadow(0 1px 6px rgba(0,0,0,.45)); transition: opacity .3s, border-color .3s; }
+  body #weather #btnNow:hover { opacity: 1; }
+  body #weather #btnNow[aria-pressed=true] { opacity: 1; border-bottom-color: #fff; }
+  body #weather #btnNow::before, body #weather #btnNow::after, body #weather #wReal::before { content: none; display: none; }
   #panel button, #weather button { border: 0; border-radius: 0; padding: 0 0 4px; background: none; color: #fff; letter-spacing: .16em; text-transform: uppercase; font: inherit; opacity: .7; border-bottom: 1px solid transparent; transition: opacity .3s, border-color .3s; }
   #panel button:hover, #weather button:hover { opacity: 1; }
   #panel button[aria-pressed=true], #weather button[aria-pressed=true] { background: none; color: #fff; opacity: 1; border-bottom-color: #fff; }
@@ -2695,6 +2701,7 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
     wStorm: ['Tempesta', '<path d="' + CLOUD + '"/><path d="M12.8 15.5l-2.3 3.5h3l-2.3 3.5"/>'],
   };
   for (const [id, [label, svg]] of Object.entries(ICONS)) { const b = document.getElementById(id); if (!b) continue; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + svg + '</svg>'; b.setAttribute('aria-label', label); b.removeAttribute('title'); }
+  $('#weather').prepend($('#btnNow'));   // «Ara» junto al icono del tiempo real
   const tick = () => { $('#countDays').textContent = Math.max(0, Math.ceil((new Date('2027-06-25T00:00:00+02:00') - Date.now()) / 864e5)); };
   tick(); setInterval(tick, 60000);
   $('#ics').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Marina i Xavi//Boda//CA', 'BEGIN:VEVENT', 'UID:boda-marina-xavi-20270625', 'DTSTAMP:20261115T000000Z', 'DTSTART;VALUE=DATE:20270625', 'DTEND;VALUE=DATE:20270626', 'SUMMARY:Boda de Marina i Xavi', 'LOCATION:El Saler\\, València', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n'));
