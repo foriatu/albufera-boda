@@ -95,6 +95,7 @@
   #brand img { height: min(29vh, 19vw); width: auto; display: block; filter: drop-shadow(0 3px 18px rgba(0,0,0,.32)); transition: height .9s cubic-bezier(.2,.7,.2,1); }
   body.open #brand img { height: clamp(96px, 13.5vh, 132px); }
   #sound { margin-top: 8px; text-shadow: 0 1px 10px rgba(0,0,0,.4); opacity: .9; } #sound:hover { opacity: 1; }
+  #sound.loading { animation: soundLoad 1.1s ease-in-out infinite; } @keyframes soundLoad { 50% { opacity: .45; } }
   #ui #sound { font: 400 26px/1 var(--script); text-transform: none; letter-spacing: .01em; margin-top: 2px; }   /* en la letra de las iniciales */
 
   /* pie: el índice (siempre) y, encima, la información que se despliega */
@@ -288,7 +289,7 @@
   <div id="dock">
     <div id="panels">
       <section class="sec" data-sec="inici">
-        <div class="idx"><img class="inicials" src="assets/invitacio/inicials.webp" alt="M &amp; X" width="760" height="463"></div>
+        <div class="idx"><img class="inicials" src="assets/invitacio/inicials.webp?v=2" alt="M &amp; X" width="760" height="463"></div>
         <h1 class="disp">Ens casem. <em>Divendres 25 de juny de 2027,</em> al Saler, València.</h1>
         <div class="det">
           <p class="hand">Ens fa <u>molta il·lusió</u> <u>compartir aquest dia</u> amb tu. Guarda't la data i vine a celebrar amb nosaltres.<br><span class="sign">Marina i Xavi ♡</span></p></div>
@@ -346,7 +347,7 @@
     </nav>
   </div>
   <div id="welcome" role="dialog" aria-labelledby="welTitle">
-    <img class="welIni" src="assets/invitacio/inicials.webp" alt="M &amp; X" width="760" height="463">
+    <img class="welIni" src="assets/invitacio/inicials.webp?v=2" alt="M &amp; X" width="760" height="463">
     <div class="live caps"><span class="dot"></span><span id="welLive">En directe</span></div>
     <h2 id="welTitle">Açò no és una foto.<br><em>És l'Albufera, ara mateix.</em></h2>
     <div class="go"><button class="caps" id="welGo">Entra</button><button class="alt caps" id="welSound">Amb so</button></div>
@@ -532,7 +533,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { Water } from './assets/vendor/Water.js?v=73';
 import { createBirds } from './birds.js?v=65';
-import { createSound } from './sound.js?v=6';
+import { createSound } from './sound.js?v=7';
 import { createSurface } from './surface.js?v=68';
 import { createDucks } from './ducks.js?v=7';
 import { createMurmuration } from './murmur.js?v=7';
@@ -640,7 +641,13 @@ addEventListener('keydown', e => {
 
 // sonido ambiente: apagado hasta que se pulsa el botón
 const sound = createSound(), btnSound = document.getElementById('btnSound');
-btnSound.addEventListener('click', async () => { btnSound.textContent = 'Sonido…'; const on = await sound.toggle(); btnSound.setAttribute('aria-pressed', on); btnSound.textContent = 'Sonido'; btnSound.blur(); });
+let soundBusy = false;
+btnSound.addEventListener('click', async () => {
+  if (soundBusy) return; soundBusy = true;   // mientras se cargan las grabaciones, otro clic no lo vuelve a apagar
+  const want = !sound.on; btnSound.setAttribute('aria-pressed', want); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on: want, loading: want } }));
+  const on = await sound.toggle(); soundBusy = false;
+  btnSound.setAttribute('aria-pressed', on); document.dispatchEvent(new CustomEvent('sound-state', { detail: { on, loading: false } })); btnSound.blur();
+});
 
 // tiempo: despejado o lluvia, con transición suave
 let rainT = 0, rain = 0, bareT = 0, bare = 0, stormT = 0, storm = 0;   // lluvia y cielo raso, de 0 a 1
@@ -2615,7 +2622,9 @@ window.__scene = { scene, camera, renderer, flocks, birdSrc, traffic, fishEvent,
   const CA = [['pocas nubes', 'pocs núvols'], ['despejado', 'cel serè'], ['cubierto', 'cel cobert'], ['nubes', 'núvols'], ['lluvia', 'pluja'], ['tormenta', 'tempesta'], ['viento', 'vent']];
   setInterval(() => { let w = ($('#wInfo').textContent || '').trim(); if (!w || /Consultando|Sin datos/.test(w)) w = ''; w = w.replace(/\s*·\s*viento.*$/, ''); for (const [a, b] of CA) w = w.replace(a, b);
     $('#welLive').textContent = $('#clock').textContent + (w ? ' · ' + w.split('·')[0].trim() : ''); }, 1000);   // només l'hora i la temperatura
-  $('#sound').addEventListener('click', () => { $('#btnSound').click(); setTimeout(() => { $('#sound').textContent = $('#btnSound').getAttribute('aria-pressed') === 'true' ? 'So · on' : 'So · off'; }, 500); $('#sound').blur(); });
+  // So · on / off: cambia en el mismo clic; mientras llegan las grabaciones, «on» late suavemente
+  $('#sound').addEventListener('click', () => { $('#btnSound').click(); $('#sound').blur(); });
+  document.addEventListener('sound-state', e => { const s = $('#sound'); s.textContent = e.detail.on ? 'So · on' : 'So · off'; s.classList.toggle('loading', !!e.detail.loading); s.setAttribute('aria-pressed', e.detail.on); });
   // modo disfrute: los controles de la escena, dichos en valenciano
   for (const [id, txt] of [['btnNow', 'Ara'], ['btnFast', 'Dia ràpid']]) { const b = document.getElementById(id); if (b) b.textContent = txt; }
   // el tiempo, con iconos de línea en vez de palabras

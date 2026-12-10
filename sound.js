@@ -57,6 +57,8 @@ export function createSound(base = 'assets/audio/') {
     async toggle() {
       on = !on;
       if (on) {
+        // iPhone: que suene aunque el interruptor de silencio esté puesto (es sonido de la página, como un vídeo)
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* navegador sin audioSession */ }
         if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); loading = load(); }
         await ctx.resume(); await loading;
         master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.6);
